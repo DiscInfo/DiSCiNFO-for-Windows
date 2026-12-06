@@ -30,3 +30,16 @@ docker run --rm -v "$ROOT":/src -w /src -e VERSION="$VERSION" discinfo-nsis:1 sh
   sh tools/installer/filelist.sh /src/dist/DiSCiNFO /tmp/files.nsh /tmp/unfiles.nsh
   makensis -V2 -DVERSION=$VERSION -DOUT=/src/dist/DiSCiNFO-$VERSION-setup.exe -DFILELIST=/tmp/files.nsh -DUNFILELIST=/tmp/unfiles.nsh tools/installer/DiSCiNFO.nsi'
 ls -la dist/DiSCiNFO-$VERSION-*
+
+# --- Linux command line: one self-contained file + static LGPL ffmpeg ---
+LNX=dist/discinfo-linux-x64
+rm -rf "$LNX" dist/DiSCiNFO-*-linux-x64.tar.gz && mkdir -p "$LNX/ffmpeg"
+docker run --rm -v "$ROOT":/src:ro -v "$ROOT/$LNX":/out mcr.microsoft.com/dotnet/sdk:8.0 sh -c '
+  mkdir /b && cd /src && cp -r BDInfo cli license.txt /b/ && cd /b &&
+  dotnet publish cli/DiSCiNFO.Cli.csproj -c Release -r linux-x64 -nologo -v:q -o /out'
+docker image inspect discinfo-ffmpeg-linux:7.1.1 >/dev/null 2>&1 || docker build -t discinfo-ffmpeg-linux:7.1.1 -f tools/ffmpeg/Dockerfile.linux tools/ffmpeg
+docker run --rm -v "$ROOT/$LNX/ffmpeg":/out discinfo-ffmpeg-linux:7.1.1
+cp license.txt "$LNX/LICENSE.txt"
+cp tools/THIRD-PARTY-NOTICES.txt "$LNX/"
+tar --owner=0 --group=0 --numeric-owner -C dist -czf "dist/DiSCiNFO-$VERSION-linux-x64.tar.gz" discinfo-linux-x64
+ls -la "dist/DiSCiNFO-$VERSION-linux-x64.tar.gz"

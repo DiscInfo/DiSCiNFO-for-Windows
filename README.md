@@ -51,12 +51,30 @@ from any folder. Nothing else needs installing: the .NET Framework 4.8 is part o
 Windows 10 and 11, and ffmpeg is included (`ffmpeg\ffmpeg.exe`, an LGPL build that
 only decodes).
 
+Linux (command line)
+--------------------
+
+`DiSCiNFO-<version>-linux-x64.tar.gz` holds the same report engine as the
+Windows app, without the window. Unpack it and run:
+
+    tar xzf DiSCiNFO-<version>-linux-x64.tar.gz
+    ./discinfo-linux-x64/discinfo /path/to/disc-or-iso -o report.txt
+
+It takes the same options as `--report` on Windows (`-p`, `-a`, `-o`,
+`--no-visible-ar`, plus `--version`). `discinfo` is one self-contained file and
+the static ffmpeg sits next to it, so no .NET or ffmpeg needs to be installed.
+It runs on 64-bit Linux with glibc (tested on Debian 12, Ubuntu 22.04/24.04
+and Fedora 40). Reports equal the Windows ones. Only when a value lies exactly
+halfway between two hundredths (e.g. 3.315 kbps) can the last digit differ by
+one, because .NET on Linux rounds the exact binary value.
+
 Build
 -----
 
 `tools/build.sh` (Linux with Docker) builds DiSCiNFO with the .NET SDK, ffmpeg with
-MinGW (`tools/ffmpeg/Dockerfile`), the portable ZIP and the NSIS installer into
-`dist/`. Visual Studio 2019 or later can open `BDInfo.sln` as before.
+MinGW (`tools/ffmpeg/Dockerfile`), the portable ZIP, the NSIS installer and the
+Linux command line (`cli/`, `tools/ffmpeg/Dockerfile.linux`) into `dist/`.
+Visual Studio 2019 or later can open `BDInfo.sln` as before.
 
 License
 -------

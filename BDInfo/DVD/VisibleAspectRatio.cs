@@ -86,12 +86,15 @@ namespace BDInfo.DVD
             string path = Environment.GetEnvironmentVariable("PATH") ?? "";
             foreach (string p in path.Split(Path.PathSeparator))
             {
-                try
+                foreach (string name in new[] { "ffmpeg.exe", "ffmpeg" })   // "ffmpeg": Linux
                 {
-                    string exe = Path.Combine(p.Trim('"'), "ffmpeg.exe");
-                    if (File.Exists(exe)) return exe;
+                    try
+                    {
+                        string exe = Path.Combine(p.Trim('"'), name);
+                        if (File.Exists(exe)) return exe;
+                    }
+                    catch { }
                 }
-                catch { }
             }
             return null;
         }

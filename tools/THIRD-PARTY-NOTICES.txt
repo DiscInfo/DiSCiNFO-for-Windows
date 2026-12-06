@@ -12,8 +12,8 @@ GNU Lesser General Public License 2.1 (see LICENSE.txt).
 The following components are distributed with DiSCiNFO.
 
 
-ffmpeg\ffmpeg.exe
------------------
+ffmpeg\ffmpeg.exe (Windows), ffmpeg/ffmpeg (Linux)
+----------------------------------------------------
   FFmpeg 7.1.1 (version in ffmpeg\VERSION), https://ffmpeg.org/
   License: LGPL-2.1-or-later (ffmpeg\COPYING.LGPLv2.1, ffmpeg\LICENSE.md)
 
@@ -22,10 +22,11 @@ ffmpeg\ffmpeg.exe
   any GPL or nonfree parts (no --enable-gpl, no --enable-nonfree), from the
   unmodified release source:
     https://ffmpeg.org/releases/ffmpeg-7.1.1.tar.xz
-  Build recipe with the full configure line: tools/ffmpeg/Dockerfile in the
-  DiSCiNFO source. The same source archive is published next to every
-  DiSCiNFO release download. You may replace ffmpeg.exe with your own build;
-  DiSCiNFO also honours the DISCINFO_FFMPEG environment variable.
+  Build recipe with the full configure line: tools/ffmpeg/Dockerfile (Windows)
+  and tools/ffmpeg/Dockerfile.linux (Linux) in the DiSCiNFO source. The same
+  source archive is published next to every DiSCiNFO release download.
+  You may replace ffmpeg with your own build; DiSCiNFO also honours the
+  DISCINFO_FFMPEG environment variable.
 
 
 DiscUtils (DiscUtils*.dll)
@@ -69,6 +70,21 @@ System.Resources.Extensions, System.Runtime.CompilerServices.Unsafe)
   License: MIT
   Copyright (c) .NET Foundation and Contributors
 
+
+musl libc (statically linked into ffmpeg/ffmpeg of the Linux package)
+--------------------------------------------------------------------
+  https://musl.libc.org/
+  License: MIT
+  Copyright (c) 2005-2020 Rich Felker, et al.
+
+
+.NET runtime (inside the Linux "discinfo" file)
+-----------------------------------------------
+  https://github.com/dotnet/runtime
+  License: MIT
+  Copyright (c) .NET Foundation and Contributors
+  Third-party notices of the runtime:
+  https://github.com/dotnet/runtime/blob/main/THIRD-PARTY-NOTICES.TXT
 
 The full text of the MIT license:
 

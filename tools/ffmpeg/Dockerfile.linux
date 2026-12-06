@@ -1,0 +1,28 @@
+# Minimal LGPL ffmpeg for the DiSCiNFO Linux command line: same components as the
+# Windows build (tools/ffmpeg/Dockerfile), linked statically against musl so the
+# binary runs on any x86-64 Linux.
+#   docker build -t discinfo-ffmpeg-linux -f tools/ffmpeg/Dockerfile.linux tools/ffmpeg
+#   docker run --rm -v $PWD/dist:/out discinfo-ffmpeg-linux
+FROM alpine:3.20
+ARG FFMPEG_VERSION=7.1.1
+RUN apk add --no-cache build-base nasm pkgconf curl xz
+WORKDIR /build
+RUN curl -fsSL https://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.xz | tar xJ
+WORKDIR /build/ffmpeg-${FFMPEG_VERSION}
+RUN ./configure \
+        --prefix=/build/out --enable-static --disable-shared --pkg-config-flags=--static \
+        --extra-ldflags="-static" \
+        --disable-everything --disable-doc --disable-network --disable-autodetect \
+        --disable-ffplay --disable-ffprobe --disable-debug \
+        --enable-protocol=file,pipe \
+        --enable-demuxer=mpegts,mpegps,mpegvideo \
+        --enable-parser=mpegvideo,h264,hevc,vc1 \
+        --enable-decoder=mpeg1video,mpeg2video,h264,hevc,vc1 \
+        --enable-bsf=extract_extradata \
+        --enable-filter=format,scale,buffer,buffersink \
+        --enable-encoder=rawvideo \
+        --enable-muxer=rawvideo \
+        --enable-swscale \
+    && make -j"$(nproc)" && make install && strip /build/out/bin/ffmpeg \
+    && cp LICENSE.md COPYING.LGPLv2.1 /build/out/ && echo "${FFMPEG_VERSION}" > /build/out/VERSION
+CMD ["sh", "-c", "mkdir -p /out && cp /build/out/bin/ffmpeg /build/out/LICENSE.md /build/out/COPYING.LGPLv2.1 /build/out/VERSION /out/"]
