@@ -26,6 +26,17 @@ What is added
   changes ratio is shown as `2.39:1 (…) / variable 1.78:1 - 2.39:1`. The line is
   left out when there is no clear answer (black or very dark clips). You can turn
   it off under Settings, "Detect visible aspect ratio (ffmpeg)".
+
+  When the visible ratio differs from the coded one (16:9 or 4:3), it also replaces
+  that value in the main video stream's description, in the VIDEO table and in the
+  quick summary. A ratio less than 0.025 away from 16:9 (1.78:1) or 4:3 (1.33:1) counts
+  as that ratio.
+  A 2.40:1 film on a 16:9 disc therefore shows
+
+      Video:          MPEG-4 AVC Video / 24,990 kbps / 1080p / 23.976 fps / 2.40:1 / High Profile 4.1
+
+  while a 1.78:1 film keeps `16:9`. Hidden streams (`* Video:`, the Dolby Vision
+  layer or the second 3D eye) keep their own values.
 * **Command line** (no window): `DiSCiNFO.exe --report <disc, folder or ISO>
   [-o report.txt] [-p PLAYLIST]... [-a] [--no-visible-ar]`. Without `-p` or `-a`
   it reports the longest playlist. Exit code 0 means OK, 1 an error, 2 bad arguments.
@@ -36,9 +47,10 @@ Report compatibility
 Apart from the lines listed here, a Blu-ray report from DiSCiNFO is byte-identical
 to one from BDInfo 0.7.6.2:
 
-* `BDInfo:         0.7.6.2 (DiSCiNFO 1.0.0)`
+* `BDInfo:         0.7.6.2 (DiSCiNFO 1.2.0)`
 * two extra lines under BDINFO HOME (name and URL of DiSCiNFO)
 * the `Visible Aspect Ratio:` lines
+* the aspect ratio of the main video stream when the visible one differs (see above)
 
 DVD reports use the same layout. They have no `Protection:` line, and the
 `Extras:` line names `DVD-Video (DVD-5)` or `DVD-Video (DVD-9)`.

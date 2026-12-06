@@ -406,6 +406,27 @@ namespace BDInfo.DVD
             return r;
         }
 
+        /// <summary>
+        /// Aspect ratio for the "Video:" lines: the visible ratio ("2.40:1") when it
+        /// differs from the coded one (16:9 or 4:3), otherwise null (keep the coded one).
+        /// visibleText is the report text from Get ("2.40:1 (1920x800)").
+        /// </summary>
+        public static string ForVideoLine(string visibleText, TSAspectRatio coded)
+        {
+            double codedRatio;
+            if (coded == TSAspectRatio.ASPECT_16_9) codedRatio = 16.0 / 9;
+            else if (coded == TSAspectRatio.ASPECT_4_3) codedRatio = 4.0 / 3;
+            else return null;
+            if (string.IsNullOrEmpty(visibleText)) return null;
+            int colon = visibleText.IndexOf(':');
+            double visible;
+            if (colon <= 0 || !double.TryParse(visibleText.Substring(0, colon), NumberStyles.Float,
+                                               CultureInfo.InvariantCulture, out visible)) return null;
+            // less than 0.025 away counts as the coded ratio (rounding of the bar edges)
+            if (Math.Abs(visible - codedRatio) < 0.025) return null;
+            return string.Format(CultureInfo.InvariantCulture, "{0:F2}:1", visible);
+        }
+
         private static int Median(IEnumerable<int> values)
         {
             List<int> v = values.OrderBy(x => x).ToList();

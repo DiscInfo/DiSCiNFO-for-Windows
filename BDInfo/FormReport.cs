@@ -536,6 +536,7 @@ namespace BDInfo
                                             "-------------",
                                             "-----------");
 
+                    bool visibleRatioShown = false;
                     foreach (TSStream stream in playlist.SortedStreams)
                     {
                         if (!stream.IsVideoStream) continue;
@@ -558,18 +559,36 @@ namespace BDInfo
                         }
                         streamBitrate += " kbps";
 
+                        // DiSCiNFO: the visible aspect ratio replaces 16:9 / 4:3 of the main
+                        // video stream when the picture has a different shape
+                        string videoDescription = stream.Description;
+                        if (!stream.IsHidden && !visibleRatioShown)
+                        {
+                            visibleRatioShown = true;
+                            TSVideoStream videoStream = stream as TSVideoStream;
+                            string videoRatio = videoStream == null ? null :
+                                DVD.VisibleAspectRatio.ForVideoLine(visibleAspectRatio, videoStream.AspectRatio);
+                            if (videoRatio != null)
+                            {
+                                string codedRatio = videoStream.AspectRatio == TSAspectRatio.ASPECT_16_9 ? "16:9" : "4:3";
+                                videoDescription = (" / " + videoDescription + " / ")
+                                    .Replace(" / " + codedRatio + " / ", " / " + videoRatio + " / ");
+                                videoDescription = videoDescription.Substring(3, videoDescription.Length - 6);
+                            }
+                        }
+
                         report += string.Format(CultureInfo.InvariantCulture,
                                                 "{0,-24}{1,-20}{2,-16}\r\n",
                                                 (stream.IsHidden ? "* " : "") + streamName,
                                                 streamBitrate,
-                                                stream.Description);
+                                                videoDescription);
 
                         summary += string.Format(CultureInfo.InvariantCulture,
                                                 "{0,-16}{1} / {2} / {3}\r\n",
                                                 (stream.IsHidden ? "* " : "") + "Video:",
                                                 streamName,
                                                 streamBitrate,
-                                                stream.Description);
+                                                videoDescription);
                     }
                 }
 
