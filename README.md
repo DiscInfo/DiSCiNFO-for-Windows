@@ -1,3 +1,70 @@
+DiSCiNFO
+========
+
+DiSCiNFO is a fork of [BDInfo](https://github.com/UniqProject/BDInfo) 0.7.6.2 that
+reads **Blu-ray and DVD-Video** discs and also measures the **visible aspect ratio**
+of the picture. The window looks and works like BDInfo, and the reports keep the
+BDInfo format, so existing parsers keep working.
+
+What is added
+-------------
+
+* **DVD-Video** (VIDEO_TS folder, drive or ISO). Titles are shown as playlists
+  (`TITLE 01 (VTS_01)`), VOB files as stream files. The scan reads every sector, so
+  you get the real video and audio bitrates per title. It also reports the real scan
+  type (`576i`, `480p`, …, never a fixed `p`), the real frame rate (23.976 for soft
+  telecine), the MPEG-2 profile, and DVD subtitles with caption counts (including
+  forced ones). The bitrate is measured per title, not averaged over all VOB files.
+  Chapters and the bitrate charts work as for Blu-ray.
+* **Visible aspect ratio**: DiSCiNFO samples key frames across the playlist, decodes
+  them with the bundled ffmpeg, and measures the black bars. The pixel aspect ratio
+  of the stream (anamorphic DVDs) is taken into account. The result is an extra line:
+
+      Visible Aspect Ratio:   2.40:1 (1920x800)
+
+  The line appears in the playlist report and in the quick summary. A film that
+  changes ratio is shown as `2.39:1 (…) / variable 1.78:1 - 2.39:1`. The line is
+  left out when there is no clear answer (black or very dark clips). You can turn
+  it off under Settings, "Detect visible aspect ratio (ffmpeg)".
+* **Command line** (no window): `DiSCiNFO.exe --report <disc, folder or ISO>
+  [-o report.txt] [-p PLAYLIST]... [-a] [--no-visible-ar]`. Without `-p` or `-a`
+  it reports the longest playlist. Exit code 0 means OK, 1 an error, 2 bad arguments.
+
+Report compatibility
+--------------------
+
+Apart from the lines listed here, a Blu-ray report from DiSCiNFO is byte-identical
+to one from BDInfo 0.7.6.2:
+
+* `BDInfo:         0.7.6.2 (DiSCiNFO 1.0.0)`
+* two extra lines under BDINFO HOME (name and URL of DiSCiNFO)
+* the `Visible Aspect Ratio:` lines
+
+DVD reports use the same layout. They have no `Protection:` line, and the
+`Extras:` line names `DVD-Video (DVD-5)` or `DVD-Video (DVD-9)`.
+
+Install
+-------
+
+`DiSCiNFO-<version>-setup.exe` installs to Program Files. The portable ZIP runs
+from any folder. Nothing else needs installing: the .NET Framework 4.8 is part of
+Windows 10 and 11, and ffmpeg is included (`ffmpeg\ffmpeg.exe`, an LGPL build that
+only decodes).
+
+Build
+-----
+
+`tools/build.sh` (Linux with Docker) builds DiSCiNFO with the .NET SDK, ffmpeg with
+MinGW (`tools/ffmpeg/Dockerfile`), the portable ZIP and the NSIS installer into
+`dist/`. Visual Studio 2019 or later can open `BDInfo.sln` as before.
+
+License
+-------
+
+LGPL 2.1, like BDInfo. Bundled components are listed in THIRD-PARTY-NOTICES.txt.
+
+---
+
 BDInfo
 ======
 
