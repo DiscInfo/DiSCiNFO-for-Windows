@@ -109,3 +109,5 @@ UpgradeLog*.XML
 BDInfo.VC.opendb
 /.vs/slnx.sqlite
 /.vs
+# DiSCiNFO build output (tools/build.sh)
+/dist/
