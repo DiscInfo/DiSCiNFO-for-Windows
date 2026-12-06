@@ -92,6 +92,15 @@ namespace BDInfo
             Name = fileInfo.Name.ToUpper();
         }
 
+        // DiSCiNFO: DVD title, filled by BDInfo.DVD.DvdDisc
+        public TSPlaylistFile(
+            BDROM bdrom,
+            string name)
+        {
+            BDROM = bdrom;
+            Name = name;
+        }
+
         public TSPlaylistFile(
             BDROM bdrom,
             string name,

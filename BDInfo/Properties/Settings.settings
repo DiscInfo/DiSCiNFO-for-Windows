@@ -23,6 +23,9 @@
     <Setting Name="GenerateTextSummary" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">True</Value>
     </Setting>
+    <Setting Name="DetectVisibleAspectRatio" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">True</Value>
+    </Setting>
     <Setting Name="FilterShortPlaylists" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">True</Value>
     </Setting>
@@ -57,4 +60,4 @@
       <Value Profile="(Default)">True</Value>
     </Setting>
   </Settings>
-</SettingsFile>
+</SettingsFile>

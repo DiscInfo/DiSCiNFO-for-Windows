@@ -84,10 +84,14 @@ namespace BDInfo
             }
         }
 
+        // DiSCiNFO: bytes read from DVD program-stream sectors (2048-byte packs)
+        public ulong SectorBytes = 0;
+
         public ulong PacketSize
         {
             get
             {
+                if (SectorBytes > 0) return SectorBytes;
                 return PacketCount * 192;
             }
         }

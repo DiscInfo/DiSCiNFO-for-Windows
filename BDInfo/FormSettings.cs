@@ -41,6 +41,7 @@ namespace BDInfo
             checkBoxKeepStreamOrder.Checked = BDInfoSettings.KeepStreamOrder;
             checkBoxEnableSSIF.Checked = BDInfoSettings.EnableSSIF;
             checkBoxDisplayChapterCount.Checked = BDInfoSettings.DisplayChapterCount;
+            checkBoxDetectVisibleAspectRatio.Checked = BDInfoSettings.DetectVisibleAspectRatio;
         }
 
         private void buttonOK_Click(object sender, EventArgs e)
@@ -57,6 +58,7 @@ namespace BDInfo
             BDInfoSettings.FilterShortPlaylists = checkBoxFilterShortPlaylists.Checked;
             BDInfoSettings.EnableSSIF = checkBoxEnableSSIF.Checked;
             BDInfoSettings.DisplayChapterCount = checkBoxDisplayChapterCount.Checked;
+            BDInfoSettings.DetectVisibleAspectRatio = checkBoxDetectVisibleAspectRatio.Checked;
             int filterShortPlaylistsValue;
             if (int.TryParse(textBoxFilterShortPlaylistsValue.Text, out filterShortPlaylistsValue))
             {
@@ -263,6 +265,22 @@ namespace BDInfo
             set
             {
                 try { Properties.Settings.Default.KeepStreamOrder = value; }
+                catch { }
+            }
+        }
+
+        // DiSCiNFO: measure the visible aspect ratio with ffmpeg
+        public static bool DetectVisibleAspectRatio
+        {
+            get
+            {
+                try { return Properties.Settings.Default.DetectVisibleAspectRatio; }
+                catch { return true; }
+            }
+
+            set
+            {
+                try { Properties.Settings.Default.DetectVisibleAspectRatio = value; }
                 catch { }
             }
         }

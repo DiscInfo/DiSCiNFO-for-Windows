@@ -64,6 +64,14 @@ namespace BDInfo
         public bool IsUHD = false;
 
         public bool IsImage = false;
+
+        // DiSCiNFO: DVD-Video disc (VIDEO_TS) mapped onto the BDInfo model
+        public bool IsDVD = false;
+        public DVD.DvdDisc Dvd = null;
+        public string DirectoryVideoTs = null;
+
+        // DiSCiNFO: measured visible aspect ratio per playlist (report text, null = n/a)
+        public Dictionary<string, string> VisibleAspectRatios = new Dictionary<string, string>();
         public FileStream IoStream = null;
         public UdfReader CdReader = null;
 
@@ -110,10 +118,16 @@ namespace BDInfo
                 DirectoryBDMV = GetDirectoryBDMV(path);
             else
                 DiscDirectoryBDMV = GetDiscDirectoryBDMV();
+
+            // DiSCiNFO: no Blu-ray structure -> look for DVD-Video
+            if ((!IsImage && DirectoryBDMV == null) || (IsImage && !CdReader.DirectoryExists("BDMV")))
+            {
+                if (InitDVD(path)) return;
+            }
             
             if ((!IsImage && DirectoryBDMV == null) || (IsImage && DiscDirectoryBDMV == null))
             {
-                throw new Exception("Unable to locate BD structure.");
+                throw new Exception("Unable to locate BD or DVD structure.");
             }
 
             if (IsImage)
@@ -143,7 +157,7 @@ namespace BDInfo
 
             if ((!IsImage & (DirectoryCLIPINF == null || DirectoryPLAYLIST == null)) || (IsImage & (DiscDirectoryCLIPINF == null || DiscDirectoryPLAYLIST == null)))
             {
-                throw new Exception("Unable to locate BD structure.");
+                throw new Exception("Unable to locate BD or DVD structure.");
             }
 
             //
@@ -433,8 +447,58 @@ namespace BDInfo
             
         }
 
+        // DiSCiNFO: DVD-Video initialisation. Returns false if there is no VIDEO_TS.
+        private bool InitDVD(string path)
+        {
+            DVD.DvdFileSystem files = null;
+            if (!IsImage)
+            {
+                DirectoryInfo videoTs = DVD.DvdFileSystem.FindVideoTs(path);
+                if (videoTs == null) return false;
+                files = new DVD.DvdFileSystem(videoTs);
+                DirectoryRoot = videoTs.Parent ?? videoTs;
+                VolumeLabel = GetVolumeLabel(DirectoryRoot);
+                long size = GetDirectorySize(videoTs);
+                if (DirectoryRoot != videoTs)
+                {
+                    foreach (DirectoryInfo dir in DirectoryRoot.GetDirectories())
+                    {
+                        if (string.Equals(dir.Name, "AUDIO_TS", StringComparison.OrdinalIgnoreCase))
+                            size += GetDirectorySize(dir);
+                    }
+                }
+                Size = (ulong)size;
+                DirectoryVideoTs = videoTs.FullName;
+            }
+            else
+            {
+                string videoTs = DVD.DvdFileSystem.FindVideoTs(CdReader);
+                if (videoTs == null) return false;
+                files = new DVD.DvdFileSystem(CdReader, videoTs);
+                VolumeLabel = CdReader.VolumeLabel;
+                long size = GetDiscDirectorySize(CdReader.GetDirectoryInfo(videoTs));
+                if (CdReader.DirectoryExists("AUDIO_TS"))
+                    size += GetDiscDirectorySize(CdReader.GetDirectoryInfo("AUDIO_TS"));
+                Size = (ulong)size;
+                DirectoryVideoTs = videoTs;
+            }
+            IsDVD = true;
+            Dvd = new DVD.DvdDisc(files);
+            return true;
+        }
+
+        /// <summary>DiSCiNFO: "DVD-5" / "DVD-9" from the size of the disc.</summary>
+        public string DvdLayerType => Size > 4700372992UL ? "DVD-9" : "DVD-5";
+
         public void Scan()
         {
+            if (IsDVD)
+            {
+                Dvd.Scan(this);
+                Is50Hz = Dvd.IsPal;
+                return;
+            }
+
             List<TSStreamClipFile> errorStreamClipFiles = new List<TSStreamClipFile>();
             foreach (TSStreamClipFile streamClipFile in StreamClipFiles.Values)
             {

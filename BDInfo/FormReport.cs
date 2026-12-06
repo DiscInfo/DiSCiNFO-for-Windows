@@ -34,6 +34,9 @@ namespace BDInfo
             InitializeComponent();
         }
 
+        // DiSCiNFO: report text for the command line mode
+        public string ReportText => textBoxReport.Text;
+
         public void Generate(
             BDROM BDROM,
             List<TSPlaylistFile> playlists,
@@ -67,11 +70,16 @@ namespace BDInfo
             report += string.Format(    CultureInfo.InvariantCulture,
                                         "{0,-16}{1:N0} bytes\r\n", "Disc Size:",
                                         BDROM.Size);
+            if (!BDROM.IsDVD)
             report += string.Format(    CultureInfo.InvariantCulture,
                                         "{0,-16}{1}\r\n", "Protection:",
                                         protection);
 
             List<string> extraFeatures = new List<string>();
+            if (BDROM.IsDVD)
+            {
+                extraFeatures.Add("DVD-Video (" + BDROM.DvdLayerType + ")");
+            }
             if (BDROM.IsUHD)
             {
                 extraFeatures.Add("Ultra HD");
@@ -108,7 +116,7 @@ namespace BDInfo
 #else
                                         "{0,-16}{1}\r\n", "BDInfo:",
 #endif
-                                        Application.ProductVersion);
+                                        AppInfo.ReportVersion);
 
             report += "\r\n";
             report += string.Format(    CultureInfo.InvariantCulture,
@@ -119,6 +127,8 @@ namespace BDInfo
             report += "    http://www.cinemasquid.com/blu-ray/tools/bdinfo\r\n";
             report += "  UniqProject GitHub (new)\r\n";
             report += "   https://github.com/UniqProject/BDInfo\r\n";
+            report += "  DiSCiNFO (fork: DVD-Video, visible aspect ratio)\r\n";
+            report += "    https://github.com/DiscInfo/DiSCiNFO-for-Windows\r\n";
             report += "\r\n";
             report += "INCLUDES FORUMS REPORT FOR:\r\n";
             report += "  AVS Forum Blu-ray Audio and Video Specifications Thread\r\n";
@@ -399,6 +409,7 @@ namespace BDInfo
                 report += string.Format(CultureInfo.InvariantCulture,
                                         "{0,-16}{1:N0} bytes\r\n", "Disc Size:", BDROM.Size);
 
+                if (!BDROM.IsDVD)
                 report += string.Format(CultureInfo.InvariantCulture,
                                         "{0,-16}{1}\r\n", "Protection:", protection);
 
@@ -413,7 +424,7 @@ namespace BDInfo
 #else
                                         "{0,-16}{1}\r\n", "BDInfo:",
 #endif
-                                        Application.ProductVersion);
+                                        AppInfo.ReportVersion);
 
                 report += "\r\n";
                 report += "PLAYLIST REPORT:\r\n";
@@ -429,6 +440,15 @@ namespace BDInfo
 
                 report += string.Format(CultureInfo.InvariantCulture,
                                         "{0,-24}{1} Mbps\r\n", "Total Bitrate:", totalBitrate);
+
+                // DiSCiNFO: aspect ratio of the picture without black bars
+                string visibleAspectRatio = BDInfoSettings.DetectVisibleAspectRatio
+                    ? DVD.VisibleAspectRatio.Get(BDROM, playlist) : null;
+                if (visibleAspectRatio != null)
+                {
+                    report += string.Format(CultureInfo.InvariantCulture,
+                                            "{0,-24}{1}\r\n", "Visible Aspect Ratio:", visibleAspectRatio);
+                }
                 if (playlist.AngleCount > 0)
                 {
                     for (int angleIndex = 0; angleIndex < playlist.AngleCount; angleIndex++)
@@ -473,6 +493,7 @@ namespace BDInfo
                 summary += string.Format(CultureInfo.InvariantCulture,
                                          "{0,-16}{1:N0} bytes\r\n", "Disc Size:", BDROM.Size);
 
+                if (!BDROM.IsDVD)
                 summary += string.Format(CultureInfo.InvariantCulture,
                                          "{0,-16}{1}\r\n", "Protection:", protection);
 
@@ -487,6 +508,12 @@ namespace BDInfo
 
                 summary += string.Format(CultureInfo.InvariantCulture,
                                          "{0,-16}{1} Mbps\r\n", "Total Bitrate:", totalBitrate);
+
+                if (visibleAspectRatio != null)
+                {
+                    summary += string.Format(CultureInfo.InvariantCulture,
+                                             "{0} {1}\r\n", "Visible Aspect Ratio:", visibleAspectRatio);
+                }
 
                 if (playlist.HasHiddenTracks)
                 {
@@ -1025,8 +1052,12 @@ namespace BDInfo
                     foreach (TSStreamClip clip in playlist.StreamClips)
                     {
                         if (clip.StreamFile == null) continue;
-                        if (reportedClips.ContainsKey(clip.Name)) continue;
-                        reportedClips[clip.Name] = clip;
+                        // DiSCiNFO: a DVD title can pass through the same VOB file more than once
+                        string clipKey = BDROM.IsDVD
+                            ? clip.Name + "@" + clip.RelativeTimeIn.ToString("R", CultureInfo.InvariantCulture)
+                            : clip.Name;
+                        if (reportedClips.ContainsKey(clipKey)) continue;
+                        reportedClips[clipKey] = clip;
 
                         string clipName = clip.DisplayName;
                         if (clip.AngleIndex > 0)

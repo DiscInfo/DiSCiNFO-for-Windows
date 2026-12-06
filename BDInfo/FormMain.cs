@@ -173,12 +173,12 @@ namespace BDInfo
                 if (((Button) sender).Name == "buttonBrowse")
                 {
                     openDialog.IsFolderPicker = true;
-                    openDialog.Title = "Select a BluRay BDMV Folder:";
+                    openDialog.Title = "Select a Blu-ray BDMV or DVD VIDEO_TS Folder:";
                 }
                 else
                 {
                     openDialog.IsFolderPicker = false;
-                    openDialog.Title = "Select a BluRay .ISO file:";
+                    openDialog.Title = "Select a Blu-ray or DVD .ISO file:";
                     openDialog.Filters.Add(new CommonFileDialogFilter("ISO-Image", "iso"));
                 }
                 
@@ -505,7 +505,7 @@ namespace BDInfo
             buttonScan.Enabled = true;
             buttonSelectAll.Enabled = true;
             buttonUnselectAll.Enabled = true;
-            buttonCustomPlaylist.Enabled = true;
+            buttonCustomPlaylist.Enabled = !BDROM.IsDVD;
             buttonViewReport.Enabled = true;
             textBoxDetails.Enabled = true;
             listViewPlaylistFiles.Enabled = true;
@@ -524,7 +524,19 @@ namespace BDInfo
                                                     Environment.NewLine);
             }
 
-            if (!BDROM.IsImage)
+            if (BDROM.IsDVD)
+            {
+                if (!BDROM.IsImage) textBoxSource.Text = BDROM.DirectoryRoot.FullName;
+                textBoxDetails.Text += string.Format(CultureInfo.InvariantCulture,
+                                                    "Detected VIDEO_TS Folder: {0} (Disc Label: {1}){2}",
+                                                    BDROM.DirectoryVideoTs,
+                                                    BDROM.VolumeLabel,
+                                                    Environment.NewLine);
+                if (BDROM.IsImage)
+                    textBoxDetails.Text += string.Format(CultureInfo.InvariantCulture,
+                                                        "ISO Image: {0}{1}", textBoxSource.Text, Environment.NewLine);
+            }
+            else if (!BDROM.IsImage)
             {
                 textBoxSource.Text = BDROM.DirectoryRoot.FullName;
                 textBoxDetails.Text += string.Format(CultureInfo.InvariantCulture,
@@ -544,6 +556,10 @@ namespace BDInfo
             }
 
             List<string> features = new List<string>();
+            if (BDROM.IsDVD)
+            {
+                features.Add("DVD-Video (" + BDROM.DvdLayerType + ")");
+            }
             if (BDROM.IsUHD)
             {
                 features.Add("Ultra HD");
@@ -1082,6 +1098,28 @@ namespace BDInfo
             buttonIsoBrowse.Enabled = false;
             buttonRescan.Enabled = false;
 
+            if (BDROM.IsDVD)
+            {
+                List<TSPlaylistFile> titles = new List<TSPlaylistFile>();
+                foreach (ListViewItem item in (listViewPlaylistFiles.CheckedItems != null &&
+                                               listViewPlaylistFiles.CheckedItems.Count > 0)
+                                              ? (IEnumerable)listViewPlaylistFiles.CheckedItems
+                                              : listViewPlaylistFiles.Items)
+                {
+                    string playlistName = (string)item.SubItems[0].Tag;
+                    if (BDROM.PlaylistFiles.ContainsKey(playlistName))
+                        titles.Add(BDROM.PlaylistFiles[playlistName]);
+                }
+                ScanBDROMWorker = new BackgroundWorker();
+                ScanBDROMWorker.WorkerReportsProgress = true;
+                ScanBDROMWorker.WorkerSupportsCancellation = true;
+                ScanBDROMWorker.DoWork += ScanDVDWork;
+                ScanBDROMWorker.ProgressChanged += ScanBDROMProgress;
+                ScanBDROMWorker.RunWorkerCompleted += ScanBDROMCompleted;
+                ScanBDROMWorker.RunWorkerAsync(titles);
+                return;
+            }
+
             List<TSStreamFile> streamFiles = new List<TSStreamFile>();
             if (listViewPlaylistFiles.CheckedItems == null ||
                 listViewPlaylistFiles.CheckedItems.Count == 0)
@@ -1206,6 +1244,61 @@ namespace BDInfo
                     {
                         ScanResult.FileExceptions[streamFile.Name] = scanState.Exception;
                     }
+                }
+                ScanResult.ScanException = null;
+            }
+            catch (Exception ex)
+            {
+                ScanResult.ScanException = ex;
+            }
+            finally
+            {
+                timer?.Dispose();
+            }
+        }
+
+        // DiSCiNFO: bitrate scan of DVD titles
+        private void ScanDVDWork(
+            object sender,
+            DoWorkEventArgs e)
+        {
+            ScanResult = new ScanBDROMResult { ScanException = new Exception("Scan is still running.") };
+
+            System.Threading.Timer timer = null;
+            try
+            {
+                List<TSPlaylistFile> titles = (List<TSPlaylistFile>)e.Argument;
+                ScanBDROMState scanState = new ScanBDROMState();
+                foreach (TSPlaylistFile title in titles)
+                    scanState.TotalBytes += BDROM.Dvd.Titles[title.Name].TotalBytes;
+
+                timer = new System.Threading.Timer(ScanBDROMEvent, scanState, 1000, 1000);
+
+                foreach (TSPlaylistFile title in titles)
+                {
+                    DVD.DvdTitle dvdTitle = BDROM.Dvd.Titles[title.Name];
+                    TSStreamFile progress = new TSStreamFile(title.Name);
+                    scanState.StreamFile = progress;
+                    DVD.DvdTitleScanner scanner = new DVD.DvdTitleScanner(BDROM.Dvd, dvdTitle);
+                    try
+                    {
+                        scanner.Scan(() =>
+                        {
+                            progress.Size = scanner.BytesDone;
+                            return ScanBDROMWorker.CancellationPending;
+                        });
+                    }
+                    catch (Exception ex)
+                    {
+                        ScanResult.FileExceptions[title.Name] = ex;
+                    }
+                    if (ScanBDROMWorker.CancellationPending)
+                    {
+                        ScanResult.ScanException = new Exception("Scan was cancelled.");
+                        return;
+                    }
+                    scanState.FinishedBytes += dvdTitle.TotalBytes;
+                    progress.Size = 0;
                 }
                 ScanResult.ScanException = null;
             }

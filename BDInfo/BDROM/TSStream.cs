@@ -47,7 +47,8 @@ namespace BDInfo
         DTS_HD_MASTER_AUDIO = 0x86,
         PRESENTATION_GRAPHICS = 0x90,
         INTERACTIVE_GRAPHICS = 0x91,
-        SUBTITLE = 0x92
+        SUBTITLE = 0x92,
+        DVD_SUBTITLE = 0xFE // DiSCiNFO: DVD sub-picture stream (not a BD stream type)
     }
 
     public enum TSVideoFormat : byte
@@ -220,6 +221,7 @@ namespace BDInfo
                 {
                     case TSStreamType.PRESENTATION_GRAPHICS:
                     case TSStreamType.INTERACTIVE_GRAPHICS:
+                    case TSStreamType.DVD_SUBTITLE:
                         return true;
 
                     default:
@@ -308,6 +310,8 @@ namespace BDInfo
                         return "Interactive Graphics";
                     case TSStreamType.SUBTITLE:
                         return "Subtitle";
+                    case TSStreamType.DVD_SUBTITLE:
+                        return "DVD Subtitles";
                     default:
                         return "UNKNOWN";
                 }
@@ -372,6 +376,8 @@ namespace BDInfo
                         return "IGS";
                     case TSStreamType.SUBTITLE:
                         return "SUB";
+                    case TSStreamType.DVD_SUBTITLE:
+                        return "VOBSUB";
                     default:
                         return "UNKNOWN";
                 }
@@ -442,6 +448,8 @@ namespace BDInfo
                         return "IGS";
                     case TSStreamType.SUBTITLE:
                         return "SUB";
+                    case TSStreamType.DVD_SUBTITLE:
+                        return "VOBSUB";
                     default:
                         return "UNKNOWN";
                 }

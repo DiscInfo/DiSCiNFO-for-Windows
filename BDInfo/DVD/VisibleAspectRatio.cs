@@ -1,0 +1,412 @@
+//============================================================================
+// DiSCiNFO - visible (active picture) aspect ratio
+// Copyright © 2026 DiSCiNFO contributors
+//
+// This library is free software; you can redistribute it and/or
+// modify it under the terms of the GNU Lesser General Public
+// License as published by the Free Software Foundation; either
+// version 2.1 of the License, or (at your option) any later version.
+//
+// This library is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+// Lesser General Public License for more details.
+//=============================================================================
+
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace BDInfo.DVD
+{
+    /// <summary>
+    /// Measures the aspect ratio of the picture that is actually visible, i.e.
+    /// without letterbox / pillarbox bars, using ffmpeg's cropdetect filter on
+    /// key frames sampled across the whole playlist / title.
+    ///
+    /// The container says 16:9 (or 4:3 on DVD); a scope film on that disc is
+    /// 2.40:1 on screen. This is what this class reports.
+    /// </summary>
+    public static class VisibleAspectRatio
+    {
+        private const int MaxParallel = 3;
+        private static readonly object ReadLock = new object();
+
+        private class Sample
+        {
+            public Func<Stream> Open;
+            public long Offset;
+            public int Length;
+            public string Format;           // ffmpeg demuxer: mpegts / mpeg
+            public byte[] Data;
+            public int Width, Height, CropW, CropH;
+            public double Sar;
+        }
+
+        public class Result
+        {
+            public double Ratio;
+            public int Width, Height;
+            public double MinRatio, MaxRatio;
+            public bool Variable;
+            public int Samples;
+
+            public override string ToString()
+            {
+                string s = string.Format(CultureInfo.InvariantCulture, "{0:F2}:1 ({1}x{2})", Ratio, Width, Height);
+                if (Variable)
+                    s += string.Format(CultureInfo.InvariantCulture, " / variable {0:F2}:1 - {1:F2}:1", MinRatio, MaxRatio);
+                return s;
+            }
+        }
+
+        /// <summary>Path of the bundled (or installed) ffmpeg, or null.</summary>
+        public static string FindFfmpeg()
+        {
+            string env = Environment.GetEnvironmentVariable("DISCINFO_FFMPEG");
+            if (!string.IsNullOrEmpty(env) && File.Exists(env)) return env;
+
+            string dir = AppDomain.CurrentDomain.BaseDirectory;
+            foreach (string candidate in new[]
+            {
+                Path.Combine(dir, "ffmpeg", "ffmpeg.exe"),
+                Path.Combine(dir, "ffmpeg.exe"),
+                Path.Combine(dir, "ffmpeg", "ffmpeg"),
+            })
+            {
+                if (File.Exists(candidate)) return candidate;
+            }
+            string path = Environment.GetEnvironmentVariable("PATH") ?? "";
+            foreach (string p in path.Split(Path.PathSeparator))
+            {
+                try
+                {
+                    string exe = Path.Combine(p.Trim('"'), "ffmpeg.exe");
+                    if (File.Exists(exe)) return exe;
+                }
+                catch { }
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Report text for the playlist ("2.40:1 (1920x800)"), cached per disc;
+        /// null when it cannot be measured (no ffmpeg, no video, too few samples).
+        /// </summary>
+        public static string Get(BDROM bdrom, TSPlaylistFile playlist)
+        {
+            lock (bdrom.VisibleAspectRatios)
+            {
+                if (bdrom.VisibleAspectRatios.ContainsKey(playlist.Name))
+                    return bdrom.VisibleAspectRatios[playlist.Name];
+            }
+            string text = null;
+            try
+            {
+                Result r = Measure(bdrom, playlist);
+                if (r != null) text = r.ToString();
+            }
+            catch
+            {
+                text = null;
+            }
+            lock (bdrom.VisibleAspectRatios)
+            {
+                bdrom.VisibleAspectRatios[playlist.Name] = text;
+            }
+            return text;
+        }
+
+        public static Result Measure(BDROM bdrom, TSPlaylistFile playlist)
+        {
+            string ffmpeg = FindFfmpeg();
+            if (ffmpeg == null || playlist.VideoStreams.Count == 0) return null;
+
+            List<Sample> samples = PlanSamples(bdrom, playlist);
+            if (samples.Count == 0) return null;
+
+            // Disc reads stay sequential (the image reader is not thread safe),
+            // ffmpeg runs in parallel.
+            using (SemaphoreSlim slots = new SemaphoreSlim(MaxParallel))
+            {
+                List<Task> tasks = new List<Task>();
+                foreach (Sample sample in samples)
+                {
+                    lock (ReadLock)
+                    {
+                        sample.Data = ReadChunk(sample);
+                    }
+                    if (sample.Data == null || sample.Data.Length == 0) continue;
+                    slots.Wait();
+                    tasks.Add(Task.Run(() =>
+                    {
+                        try { RunCropDetect(ffmpeg, sample); }
+                        finally { sample.Data = null; slots.Release(); }
+                    }));
+                }
+                Task.WaitAll(tasks.ToArray());
+            }
+
+            return Aggregate(samples, playlist);
+        }
+
+        private static List<Sample> PlanSamples(BDROM bdrom, TSPlaylistFile playlist)
+        {
+            List<Sample> samples = new List<Sample>();
+            double total = playlist.TotalLength;
+            if (total <= 0) return samples;
+
+            int count = (int)Math.Round(total / 240.0);
+            if (count < 6) count = 6;
+            if (count > 30) count = 30;
+
+            List<TSStreamClip> clips = playlist.StreamClips.Where(c => c.AngleIndex == 0 && c.Length > 0).ToList();
+            for (int i = 0; i < count; i++)
+            {
+                double t = total * (0.03 + 0.94 * (i + 0.5) / count);
+                TSStreamClip clip = clips.FirstOrDefault(c => t >= c.RelativeTimeIn && t < c.RelativeTimeIn + c.Length)
+                                    ?? clips.LastOrDefault();
+                if (clip == null) break;
+                double frac = Math.Max(0, Math.Min(1, (t - clip.RelativeTimeIn) / clip.Length));
+
+                Sample s = new Sample();
+                if (bdrom.IsDVD)
+                {
+                    DvdTitle title;
+                    if (!bdrom.Dvd.Titles.TryGetValue(playlist.Name, out title)) break;
+                    DvdSegment seg = title.Segments.First(x => x.Clip == clip);
+                    long sector = seg.FileSector + (long)(frac * seg.SectorCount);
+                    long bytesPerSecond = (long)(seg.SectorCount * 2048 / Math.Max(1.0, clip.Length));
+                    s.Open = () => bdrom.Dvd.Files.Open(seg.VobName);
+                    s.Offset = sector * 2048;
+                    s.Length = ChunkLength(bytesPerSecond, 2048);
+                    s.Format = "mpeg";
+                }
+                else
+                {
+                    TSStreamFile file = clip.StreamFile;
+                    if (file == null) continue;
+                    long size = file.FileInfo != null ? file.FileInfo.Length : file.DFileInfo.Length;
+                    long bytesPerSecond = (long)(size / Math.Max(1.0, clip.Length));
+                    if (file.FileInfo != null)
+                    {
+                        string path = file.FileInfo.FullName;
+                        s.Open = () => new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20);
+                    }
+                    else
+                    {
+                        DiscUtils.DiscFileInfo dfi = file.DFileInfo;
+                        s.Open = () => dfi.OpenRead();
+                    }
+                    s.Offset = ((long)(frac * size) / 192) * 192;
+                    s.Length = ChunkLength(bytesPerSecond, 192);
+                    s.Format = "mpegts";
+                }
+                samples.Add(s);
+            }
+            return samples;
+        }
+
+        // About three seconds of the stream: enough for a few key frames.
+        private static int ChunkLength(long bytesPerSecond, int align)
+        {
+            long len = bytesPerSecond * 3;
+            if (len < 2L << 20) len = 2L << 20;
+            if (len > 48L << 20) len = 48L << 20;
+            return (int)(len / align * align);
+        }
+
+        private static byte[] ReadChunk(Sample s)
+        {
+            try
+            {
+                using (Stream stream = s.Open())
+                {
+                    if (s.Offset >= stream.Length) return null;
+                    stream.Seek(s.Offset, SeekOrigin.Begin);
+                    int len = (int)Math.Min(s.Length, stream.Length - s.Offset);
+                    byte[] data = new byte[len];
+                    int got = 0;
+                    while (got < len)
+                    {
+                        int n = stream.Read(data, got, len - got);
+                        if (n <= 0) break;
+                        got += n;
+                    }
+                    if (got < len) Array.Resize(ref data, got);
+                    return data;
+                }
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static readonly Regex StreamLine = new Regex(@"Video: .*?(\d{2,5})x(\d{2,5})(?: \[SAR (\d+):(\d+) DAR (\d+):(\d+)\])?", RegexOptions.Compiled);
+
+        // Luma mean at or below this counts as black (8-bit, same rule and default as ffmpeg's cropdetect).
+        private const int BlackLimit = 24;
+
+        private static void RunCropDetect(string ffmpeg, Sample s)
+        {
+            // ffmpeg only decodes: key frames only (cheap, and never the grey
+            // half-decoded pictures a mid-GOP start gives, VC-1 in particular),
+            // converted to 8-bit luma and handed over raw. The bar detection is ours.
+            string args = "-hide_banner -nostdin -loglevel info -skip_frame nokey" +
+                          " -f " + s.Format + " -i pipe:0 -map 0:v:0 -an -sn -dn" +
+                          " -vf format=gray -fps_mode passthrough -c:v rawvideo -f rawvideo pipe:1";
+
+            ProcessStartInfo psi = new ProcessStartInfo(ffmpeg, args)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardInput = true,
+                RedirectStandardError = true,
+                RedirectStandardOutput = true
+            };
+            StringBuilder err = new StringBuilder();
+            MemoryStream frames = new MemoryStream();
+            using (Process p = new Process { StartInfo = psi })
+            {
+                p.ErrorDataReceived += (o, e) => { if (e.Data != null) lock (err) err.AppendLine(e.Data); };
+                p.Start();
+                p.BeginErrorReadLine();
+                Task reader = Task.Run(() => p.StandardOutput.BaseStream.CopyTo(frames));
+                try
+                {
+                    p.StandardInput.BaseStream.Write(s.Data, 0, s.Data.Length);
+                    p.StandardInput.Close();
+                }
+                catch (IOException) { }   // ffmpeg may stop reading early
+                if (!p.WaitForExit(120000))
+                {
+                    try { p.Kill(); } catch { }
+                    return;
+                }
+                reader.Wait(10000);
+                p.WaitForExit();
+            }
+
+            string log;
+            lock (err) log = err.ToString();
+            Match stream = StreamLine.Match(log);
+            if (!stream.Success) return;
+            int w = int.Parse(stream.Groups[1].Value, CultureInfo.InvariantCulture);
+            int h = int.Parse(stream.Groups[2].Value, CultureInfo.InvariantCulture);
+            s.Sar = 1.0;
+            if (stream.Groups[3].Success)
+            {
+                double num = double.Parse(stream.Groups[3].Value, CultureInfo.InvariantCulture);
+                double den = double.Parse(stream.Groups[4].Value, CultureInfo.InvariantCulture);
+                if (num > 0 && den > 0) s.Sar = num / den;
+            }
+
+            byte[] data = frames.GetBuffer();
+            long frameSize = (long)w * h;
+            int count = frameSize > 0 ? (int)(frames.Length / frameSize) : 0;
+            if (count == 0) return;
+
+            // union of the picture areas of the key frames in this sample
+            int x1 = w, x2 = -1, y1 = h, y2 = -1;
+            for (int f = 0; f < count; f++)
+            {
+                long o = f * frameSize;
+                int fy1 = 0, fy2 = h - 1, fx1 = 0, fx2 = w - 1;
+                while (fy1 < h && RowMean(data, o, w, fy1) <= BlackLimit) fy1++;
+                if (fy1 == h) continue;                       // black frame
+                while (fy2 > fy1 && RowMean(data, o, w, fy2) <= BlackLimit) fy2--;
+                while (fx1 < w && ColumnMean(data, o, w, h, fx1) <= BlackLimit) fx1++;
+                while (fx2 > fx1 && ColumnMean(data, o, w, h, fx2) <= BlackLimit) fx2--;
+                x1 = Math.Min(x1, fx1); x2 = Math.Max(x2, fx2);
+                y1 = Math.Min(y1, fy1); y2 = Math.Max(y2, fy2);
+            }
+            if (x2 < x1 || y2 < y1) return;
+
+            s.Width = w;
+            s.Height = h;
+            s.CropW = (x2 - x1 + 1) & ~1;
+            s.CropH = (y2 - y1 + 1) & ~1;
+        }
+
+        private static double RowMean(byte[] d, long frame, int w, int y)
+        {
+            long o = frame + (long)y * w, sum = 0;
+            for (int x = 0; x < w; x++) sum += d[o + x];
+            return (double)sum / w;
+        }
+
+        private static double ColumnMean(byte[] d, long frame, int w, int h, int x)
+        {
+            long o = frame + x, sum = 0;
+            for (int y = 0; y < h; y++) sum += d[o + (long)y * w];
+            return (double)sum / h;
+        }
+
+        private static Result Aggregate(List<Sample> samples, TSPlaylistFile playlist)
+        {
+            List<Sample> valid = samples.Where(s =>
+                s.Width > 0 && s.Height > 0 &&
+                s.CropW >= s.Width * 0.25 && s.CropH >= s.Height * 0.25 &&
+                s.CropW <= s.Width && s.CropH <= s.Height).ToList();
+            if (valid.Count < 3) return null;
+
+            // Cluster equal picture areas (a few pixels of tolerance).
+            int tolW = Math.Max(4, valid[0].Width / 160);
+            int tolH = Math.Max(4, valid[0].Height / 120);
+            List<List<Sample>> clusters = new List<List<Sample>>();
+            foreach (Sample s in valid.OrderByDescending(x => x.CropW * x.CropH))
+            {
+                List<Sample> home = clusters.FirstOrDefault(c =>
+                    Math.Abs(c[0].CropW - s.CropW) <= tolW && Math.Abs(c[0].CropH - s.CropH) <= tolH);
+                if (home == null) clusters.Add(new List<Sample> { s });
+                else home.Add(s);
+            }
+
+            // Most frequent area wins; dark scenes give scattered smaller areas.
+            List<Sample> main = clusters
+                .OrderByDescending(c => c.Count)
+                .ThenByDescending(c => c[0].CropW * c[0].CropH)
+                .First();
+            if (main.Count < 2) return null;
+
+            int w = Median(main.Select(x => x.CropW));
+            int h = Median(main.Select(x => x.CropH));
+            double sar = main[0].Sar;
+
+            Result r = new Result
+            {
+                Width = w,
+                Height = h,
+                Ratio = w * sar / h,
+                Samples = valid.Count
+            };
+            r.MinRatio = r.MaxRatio = r.Ratio;
+
+            // Other picture shapes that make up a real share of the film (IMAX scenes ...)
+            foreach (List<Sample> c in clusters)
+            {
+                if (c == main || c.Count < Math.Max(2, valid.Count * 0.2)) continue;
+                double ratio = Median(c.Select(x => x.CropW)) * c[0].Sar / Median(c.Select(x => x.CropH));
+                if (Math.Abs(ratio - r.Ratio) < 0.05) continue;
+                r.Variable = true;
+                r.MinRatio = Math.Min(r.MinRatio, ratio);
+                r.MaxRatio = Math.Max(r.MaxRatio, ratio);
+            }
+            return r;
+        }
+
+        private static int Median(IEnumerable<int> values)
+        {
+            List<int> v = values.OrderBy(x => x).ToList();
+            return v[v.Count / 2];
+        }
+    }
+}

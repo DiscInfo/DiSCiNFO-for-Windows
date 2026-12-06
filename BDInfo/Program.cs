@@ -31,6 +31,13 @@ namespace BDInfo
         [STAThread]
         static void Main(string[] args)
         {
+            // DiSCiNFO: headless report mode (DiSCiNFO.exe --report <path> ...)
+            if (args.Length > 0 && (args[0] == "--report" || args[0] == "-r" || args[0] == "--help" || args[0] == "-h"))
+            {
+                Environment.Exit(ReportCli.Run(args));
+                return;
+            }
+
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new FormMain(args));

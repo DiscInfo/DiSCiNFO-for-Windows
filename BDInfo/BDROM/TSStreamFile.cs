@@ -190,6 +190,12 @@ namespace BDInfo
             Name = fileInfo.Name.ToUpper();
         }
 
+        // DiSCiNFO: in-memory stream file for a DVD title segment (VOB run)
+        public TSStreamFile(string name)
+        {
+            Name = name.ToUpper();
+        }
+
         public TSStreamFile(DiscFileInfo fileInfo,
             UdfReader reader)
         {

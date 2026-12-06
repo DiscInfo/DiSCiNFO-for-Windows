@@ -506,7 +506,7 @@ namespace BDInfo
             this.KeyPreview = true;
             this.Name = "FormMain";
             this.StartPosition = System.Windows.Forms.FormStartPosition.Manual;
-            this.Text = "BDInfo";
+            this.Text = "DiSCiNFO";
             this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.FormMain_FormClosing);
             this.Load += new System.EventHandler(this.FormMain_Load);
             this.LocationChanged += new System.EventHandler(this.FormMain_LocationChanged);
@@ -567,4 +567,4 @@ namespace BDInfo
         private System.Windows.Forms.ColumnHeader columnHeaderIndex;
         private System.Windows.Forms.Button buttonIsoBrowse;
     }
-}
+}

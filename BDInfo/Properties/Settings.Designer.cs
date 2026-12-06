@@ -110,6 +110,18 @@ namespace BDInfo.Properties {
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("True")]
+        public bool DetectVisibleAspectRatio {
+            get {
+                return ((bool)(this["DetectVisibleAspectRatio"]));
+            }
+            set {
+                this["DetectVisibleAspectRatio"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("True")]
         public bool FilterShortPlaylists {
             get {
                 return ((bool)(this["FilterShortPlaylists"]));

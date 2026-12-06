@@ -54,6 +54,7 @@ namespace BDInfo
             this.checkBoxGenerateStreamDiagnostics = new System.Windows.Forms.CheckBox();
             this.checkBoxKeepStreamOrder = new System.Windows.Forms.CheckBox();
             this.checkBoxGenerateTextSummary = new System.Windows.Forms.CheckBox();
+            this.checkBoxDetectVisibleAspectRatio = new System.Windows.Forms.CheckBox();
             this.checkBoxFilterShortPlaylists = new System.Windows.Forms.CheckBox();
             this.textBoxFilterShortPlaylistsValue = new System.Windows.Forms.TextBox();
             this.labelPlaylistLength = new System.Windows.Forms.Label();
@@ -90,7 +91,7 @@ namespace BDInfo
             // buttonCancel
             // 
             this.buttonCancel.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-            this.buttonCancel.Location = new System.Drawing.Point(126, 272);
+            this.buttonCancel.Location = new System.Drawing.Point(126, 295);
             this.buttonCancel.Name = "buttonCancel";
             this.buttonCancel.Size = new System.Drawing.Size(75, 23);
             this.buttonCancel.TabIndex = 6;
@@ -100,7 +101,7 @@ namespace BDInfo
             // 
             // buttonOK
             // 
-            this.buttonOK.Location = new System.Drawing.Point(45, 272);
+            this.buttonOK.Location = new System.Drawing.Point(45, 295);
             this.buttonOK.Name = "buttonOK";
             this.buttonOK.Size = new System.Drawing.Size(75, 23);
             this.buttonOK.TabIndex = 5;
@@ -239,7 +240,20 @@ namespace BDInfo
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.CancelButton = this.buttonCancel;
-            this.ClientSize = new System.Drawing.Size(243, 300);
+            // 
+            // checkBoxDetectVisibleAspectRatio
+            // 
+            this.checkBoxDetectVisibleAspectRatio.AutoSize = true;
+            this.checkBoxDetectVisibleAspectRatio.Checked = true;
+            this.checkBoxDetectVisibleAspectRatio.CheckState = System.Windows.Forms.CheckState.Checked;
+            this.checkBoxDetectVisibleAspectRatio.Location = new System.Drawing.Point(12, 268);
+            this.checkBoxDetectVisibleAspectRatio.Name = "checkBoxDetectVisibleAspectRatio";
+            this.checkBoxDetectVisibleAspectRatio.Size = new System.Drawing.Size(200, 17);
+            this.checkBoxDetectVisibleAspectRatio.TabIndex = 16;
+            this.checkBoxDetectVisibleAspectRatio.Text = "Detect visible aspect ratio (ffmpeg).";
+            this.checkBoxDetectVisibleAspectRatio.UseVisualStyleBackColor = true;
+            this.ClientSize = new System.Drawing.Size(243, 323);
+            this.Controls.Add(this.checkBoxDetectVisibleAspectRatio);
             this.Controls.Add(this.checkBoxMainWindowHRSizeFormat);
             this.Controls.Add(this.checkBoxDisplayChapterCount);
             this.Controls.Add(this.checkBoxExtendedStreamDiagnostics);
@@ -275,6 +289,7 @@ namespace BDInfo
         private System.Windows.Forms.CheckBox checkBoxGenerateStreamDiagnostics;
         private System.Windows.Forms.CheckBox checkBoxKeepStreamOrder;
         private System.Windows.Forms.CheckBox checkBoxGenerateTextSummary;
+        private System.Windows.Forms.CheckBox checkBoxDetectVisibleAspectRatio;
         private System.Windows.Forms.CheckBox checkBoxFilterShortPlaylists;
         private System.Windows.Forms.TextBox textBoxFilterShortPlaylistsValue;
         private System.Windows.Forms.Label labelPlaylistLength;
@@ -285,4 +300,4 @@ namespace BDInfo
         private System.Windows.Forms.CheckBox checkBoxDisplayChapterCount;
         private System.Windows.Forms.CheckBox checkBoxMainWindowHRSizeFormat;
     }
-}
+}
