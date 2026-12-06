@@ -55,7 +55,9 @@ Linux (command line)
 --------------------
 
 `DiSCiNFO-<version>-linux-x64.tar.gz` holds the same report engine as the
-Windows app, without the window. Unpack it and run:
+Windows app, without the window. Download it from
+[DiSCiNFO for Linux](https://github.com/DiscInfo/DiSCiNFO-for-Linux/releases)
+(the source is here, in `cli/`), unpack it and run:
 
     tar xzf DiSCiNFO-<version>-linux-x64.tar.gz
     ./discinfo-linux-x64/discinfo /path/to/disc-or-iso -o report.txt
