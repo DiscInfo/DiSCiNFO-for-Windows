@@ -359,6 +359,9 @@ namespace BDInfo.DVD
 
         #region Audio
 
+        // AC-3 sync info + bit stream info, with room to spare
+        private const int AC3HeaderBytes = 16;
+
         private void Audio(ushort pid, byte[] b, int start, int length, int frameStart)
         {
             if (length <= 0) return;
@@ -372,8 +375,10 @@ namespace BDInfo.DVD
             // align on the codec's sync word where BDInfo's scanners expect it
             if (stream.StreamType == TSStreamType.AC3_AUDIO)
             {
-                while (from + 1 < end && !(b[from] == 0x0B && b[from + 1] == 0x77)) from++;
-                if (from + 1 >= end) return;
+                // the header behind the sync word must lie in this packet as well,
+                // otherwise TSCodecAC3.Scan reads past the end (null header)
+                while (from + AC3HeaderBytes <= end && !(b[from] == 0x0B && b[from + 1] == 0x77)) from++;
+                if (from + AC3HeaderBytes > end) return;
             }
             else if (stream.StreamType == TSStreamType.MPEG1_AUDIO || stream.StreamType == TSStreamType.MPEG2_AUDIO)
             {
