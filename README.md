@@ -47,7 +47,7 @@ Report compatibility
 Apart from the lines listed here, a Blu-ray report from DiSCiNFO is byte-identical
 to one from BDInfo 0.7.6.2:
 
-* `BDInfo:         0.7.6.2 (DiSCiNFO 1.2.0)`
+* `BDInfo:         0.7.6.2 (DiSCiNFO 1.2.1)`
 * two extra lines under BDINFO HOME (name and URL of DiSCiNFO)
 * the `Visible Aspect Ratio:` lines
 * the aspect ratio of the main video stream when the visible one differs (see above)
