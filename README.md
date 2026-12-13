@@ -37,8 +37,17 @@ What is added
 
   while a 1.78:1 film keeps `16:9`. Hidden streams (`* Video:`, the Dolby Vision
   layer or the second 3D eye) keep their own values.
+* **Subtitles in the quick summary**: the `Subtitle:` lines also show the caption
+  count, including forced captions:
+
+      Subtitle:       English / 23.03 kbps / 1066 Captions
+
 * **Copy Quick Summary**: a second button in the report window copies only the quick
   summary of the playlist selected there. "Copy to Clipboard" still copies everything.
+  The clicked button says "Copied" for two seconds.
+* **Streams without a language**: audio and subtitle streams without a language are
+  listed as `Undetermined`, in the report and in the main window. BDInfo leaves the
+  language empty.
 * **Command line** (no window): `DiSCiNFO.exe --report <disc, folder or ISO>
   [-o report.txt] [-p PLAYLIST]... [-a] [--no-visible-ar]`. Without `-p` or `-a`
   it reports the longest playlist. Exit code 0 means OK, 1 an error, 2 bad arguments.
@@ -49,7 +58,7 @@ Report compatibility
 Apart from the lines listed here, a Blu-ray report from DiSCiNFO is byte-identical
 to one from BDInfo 0.7.6.2:
 
-* `BDInfo:         0.7.6.2 (DiSCiNFO 1.2.3)`
+* `BDInfo:         0.7.6.2 (DiSCiNFO 1.2.4)`
 * two extra lines under BDINFO HOME (name and URL of DiSCiNFO)
 * the `Aspect Ratio:` lines (called `Visible Aspect Ratio:` up to 1.2.1)
 * the aspect ratio of the main video stream when the visible one differs (see above)
