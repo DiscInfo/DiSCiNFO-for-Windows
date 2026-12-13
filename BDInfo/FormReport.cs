@@ -1178,6 +1178,7 @@ namespace BDInfo
             EventArgs e)
         {
             Clipboard.SetText(textBoxReport.Text);
+            ShowCopied(sender);
         }
 
         // DiSCiNFO: copies only the quick summary of the playlist selected in this window
@@ -1190,7 +1191,20 @@ namespace BDInfo
             if (playlist != null && QuickSummaries.TryGetValue(playlist, out summary))
             {
                 Clipboard.SetText(summary);
+                ShowCopied(sender);
             }
+        }
+
+        // DiSCiNFO: the clicked button says "Copied" for two seconds
+        private static async void ShowCopied(object sender)
+        {
+            Button button = sender as Button;
+            if (button == null || button.Text == "Copied") return;
+
+            string text = button.Text;
+            button.Text = "Copied";
+            await System.Threading.Tasks.Task.Delay(2000);
+            if (!button.IsDisposed) button.Text = text;
         }
 
         private void textBoxReport_KeyDown(

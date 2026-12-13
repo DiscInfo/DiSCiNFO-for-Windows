@@ -37,6 +37,12 @@ namespace System.Windows.Forms
         public object SelectedItem => _index >= 0 && _index < Items.Count ? Items[_index] : null;
     }
 
+    public class Button
+    {
+        public string Text = "";
+        public bool IsDisposed = false;
+    }
+
     public static class Clipboard
     {
         public static void SetText(string text) { }
