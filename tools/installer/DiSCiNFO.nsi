@@ -29,8 +29,8 @@ VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "LGPL-2.1"
 
-!define MUI_ICON "..\..\BDInfo\Resources\Toma4025-Rumax-Bluray-disc.ico"
-!define MUI_UNICON "..\..\BDInfo\Resources\Toma4025-Rumax-Bluray-disc.ico"
+!define MUI_ICON "..\..\BDInfo\Resources\DiSCiNFO.ico"
+!define MUI_UNICON "..\..\BDInfo\Resources\DiSCiNFO.ico"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\DiSCiNFO.exe"
 
 !insertmacro MUI_PAGE_LICENSE "..\..\license.txt"

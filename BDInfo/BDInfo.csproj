@@ -10,7 +10,7 @@
     <LangVersion>7.3</LangVersion>
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
-    <ApplicationIcon>Resources\Toma4025-Rumax-Bluray-disc.ico</ApplicationIcon>
+    <ApplicationIcon>Resources\DiSCiNFO.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <StartupObject>BDInfo.Program</StartupObject>
     <PlatformTarget>AnyCPU</PlatformTarget>
