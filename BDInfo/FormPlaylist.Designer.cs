@@ -409,7 +409,7 @@ namespace BDInfo
             this.Controls.Add(this.buttonCancel);
             this.Controls.Add(this.textBoxName);
             this.Name = "FormPlaylist";
-            this.Text = "BDInfo Custom Playlist";
+            this.Text = "DiSCiNFO Custom Playlist";
             this.Load += new System.EventHandler(this.FormPlaylist_Load);
             this.Resize += new System.EventHandler(this.FormPlaylist_Resize);
             this.splitContainerOuter.Panel1.ResumeLayout(false);

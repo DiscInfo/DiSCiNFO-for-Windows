@@ -202,7 +202,7 @@ namespace BDInfo
                     ex.Message,
                     Environment.NewLine);
 
-                MessageBox.Show(msg, "BDInfo Error", 
+                MessageBox.Show(msg, "DiSCiNFO Error", 
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -222,7 +222,7 @@ namespace BDInfo
                     ex.Message,
                     Environment.NewLine);
 
-                MessageBox.Show(msg, "BDInfo Error",
+                MessageBox.Show(msg, "DiSCiNFO Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -448,7 +448,7 @@ namespace BDInfo
         {
             DialogResult result = MessageBox.Show(string.Format(CultureInfo.InvariantCulture,
                 "An error occurred while scanning the playlist file {0}.\n\nThe disc may be copy-protected or damaged.\n\nDo you want to continue scanning the playlist files?", playlistFile.Name), 
-                "BDInfo Scan Error", MessageBoxButtons.YesNo);
+                "DiSCiNFO Scan Error", MessageBoxButtons.YesNo);
             
             if (result == DialogResult.Yes) return true;
             else return false;
@@ -458,7 +458,7 @@ namespace BDInfo
         {
             DialogResult result = MessageBox.Show(string.Format(CultureInfo.InvariantCulture,
                 "An error occurred while scanning the stream file {0}.\n\nThe disc may be copy-protected or damaged.\n\nDo you want to continue scanning the stream files?", streamFile.Name),
-                "BDInfo Scan Error", MessageBoxButtons.YesNo);
+                "DiSCiNFO Scan Error", MessageBoxButtons.YesNo);
 
             if (result == DialogResult.Yes) return true;
             else return false;
@@ -468,7 +468,7 @@ namespace BDInfo
         {
             DialogResult result = MessageBox.Show(string.Format(CultureInfo.InvariantCulture,
                 "An error occurred while scanning the stream clip file {0}.\n\nThe disc may be copy-protected or damaged.\n\nDo you want to continue scanning the stream clip files?", streamClipFile.Name),
-                "BDInfo Scan Error", MessageBoxButtons.YesNo);
+                "DiSCiNFO Scan Error", MessageBoxButtons.YesNo);
 
             if (result == DialogResult.Yes) return true;
             else return false;
@@ -491,7 +491,7 @@ namespace BDInfo
                 string msg = string.Format(CultureInfo.InvariantCulture,
                                             "{0}", ((Exception)e.Result).Message);
 
-                MessageBox.Show(msg, "BDInfo Error",
+                MessageBox.Show(msg, "DiSCiNFO Error",
                                             MessageBoxButtons.OK, MessageBoxIcon.Error);
                 buttonBrowse.Enabled = true;
                 buttonIsoBrowse.Enabled = true;
@@ -1417,7 +1417,7 @@ namespace BDInfo
                 string msg = string.Format(CultureInfo.InvariantCulture,
                     "{0}", ScanResult.ScanException.Message);
 
-                MessageBox.Show(msg, "BDInfo Error",
+                MessageBox.Show(msg, "DiSCiNFO Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             else
@@ -1429,13 +1429,13 @@ namespace BDInfo
                 else if (ScanResult.FileExceptions.Count > 0)
                 {
                     MessageBox.Show(
-                        "Scan completed with errors (see report).", "BDInfo Scan",
+                        "Scan completed with errors (see report).", "DiSCiNFO Scan",
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 else
                 {
                     MessageBox.Show(
-                        "Scan completed successfully.", "BDInfo Scan",
+                        "Scan completed successfully.", "DiSCiNFO Scan",
                         MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
             }
@@ -1528,7 +1528,7 @@ namespace BDInfo
                     string msg = string.Format(
                         "{0}", ((Exception)e.Result).Message);
 
-                    MessageBox.Show(msg, "BDInfo Error",
+                    MessageBox.Show(msg, "DiSCiNFO Error",
                         MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
