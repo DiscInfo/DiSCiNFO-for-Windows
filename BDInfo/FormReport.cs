@@ -447,7 +447,7 @@ namespace BDInfo
                 if (visibleAspectRatio != null)
                 {
                     report += string.Format(CultureInfo.InvariantCulture,
-                                            "{0,-24}{1}\r\n", "Visible Aspect Ratio:", visibleAspectRatio);
+                                            "{0,-24}{1}\r\n", "Aspect Ratio:", visibleAspectRatio);
                 }
                 if (playlist.AngleCount > 0)
                 {
@@ -512,7 +512,7 @@ namespace BDInfo
                 if (visibleAspectRatio != null)
                 {
                     summary += string.Format(CultureInfo.InvariantCulture,
-                                             "{0} {1}\r\n", "Visible Aspect Ratio:", visibleAspectRatio);
+                                             "{0,-16}{1}\r\n", "Aspect Ratio:", visibleAspectRatio);
                 }
 
                 if (playlist.HasHiddenTracks)
@@ -667,12 +667,15 @@ namespace BDInfo
                                                 streamBitrate,
                                                 stream.Description);
 
+                        // DiSCiNFO: caption counts, i.e. the description without the picture size
+                        int captionsAt = stream.Description.IndexOf(" / ", StringComparison.Ordinal);
+
                         summary += string.Format(CultureInfo.InvariantCulture,
-                                                 "{0,-16}{1} / {2}\r\n",
+                                                 "{0,-16}{1} / {2}{3}\r\n",
                                                  (stream.IsHidden ? "* " : "") + "Subtitle:",
                                                  stream.LanguageName,
                                                  streamBitrate.Trim(),
-                                                 stream.Description);
+                                                 captionsAt < 0 ? "" : stream.Description.Substring(captionsAt));
                     }
                 }
 

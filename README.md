@@ -20,7 +20,7 @@ What is added
   them with the bundled ffmpeg, and measures the black bars. The pixel aspect ratio
   of the stream (anamorphic DVDs) is taken into account. The result is an extra line:
 
-      Visible Aspect Ratio:   2.40:1 (1920x800)
+      Aspect Ratio:           2.40:1 (1920x800)
 
   The line appears in the playlist report and in the quick summary. A film that
   changes ratio is shown as `2.39:1 (…) / variable 1.78:1 - 2.39:1`. The line is
@@ -47,10 +47,11 @@ Report compatibility
 Apart from the lines listed here, a Blu-ray report from DiSCiNFO is byte-identical
 to one from BDInfo 0.7.6.2:
 
-* `BDInfo:         0.7.6.2 (DiSCiNFO 1.2.1)`
+* `BDInfo:         0.7.6.2 (DiSCiNFO 1.2.2)`
 * two extra lines under BDINFO HOME (name and URL of DiSCiNFO)
-* the `Visible Aspect Ratio:` lines
+* the `Aspect Ratio:` lines (called `Visible Aspect Ratio:` up to 1.2.1)
 * the aspect ratio of the main video stream when the visible one differs (see above)
+* caption counts in the `Subtitle:` lines of the quick summary (`English / 23.03 kbps / 1066 Captions`)
 
 DVD reports use the same layout. They have no `Protection:` line, and the
 `Extras:` line names `DVD-Video (DVD-5)` or `DVD-Video (DVD-9)`.
