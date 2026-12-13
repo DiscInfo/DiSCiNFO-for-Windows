@@ -53,6 +53,7 @@ to one from BDInfo 0.7.6.2:
 * two extra lines under BDINFO HOME (name and URL of DiSCiNFO)
 * the `Aspect Ratio:` lines (called `Visible Aspect Ratio:` up to 1.2.1)
 * the aspect ratio of the main video stream when the visible one differs (see above)
+* `Undetermined` for audio and subtitle streams without a language (BDInfo leaves it empty)
 * caption counts in the `Subtitle:` lines of the quick summary (`English / 23.03 kbps / 1066 Captions`)
 
 DVD reports use the same layout. They have no `Protection:` line, and the

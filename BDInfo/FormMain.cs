@@ -890,8 +890,8 @@ namespace BDInfo
                 ListViewItem.ListViewSubItem language =
                     new ListViewItem.ListViewSubItem
                     {
-                        Text = stream.LanguageName,
-                        Tag = stream.LanguageName
+                        Text = stream.LanguageText,
+                        Tag = stream.LanguageText
                     };
 
                 ListViewItem.ListViewSubItem bitrate = 

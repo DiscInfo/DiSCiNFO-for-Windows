@@ -624,14 +624,14 @@ namespace BDInfo
                         report += string.Format(CultureInfo.InvariantCulture,
                                                 "{0,-32}{1,-16}{2,-16}{3,-16}\r\n",
                                                 (stream.IsHidden ? "* " : "") + stream.CodecName,
-                                                stream.LanguageName,
+                                                stream.LanguageText,
                                                 streamBitrate,
                                                 stream.Description);
 
                         summary += string.Format(
                             "{0,-16}{1} / {2} / {3}\r\n",
                             (stream.IsHidden ? "* " : "") + "Audio:",
-                            stream.LanguageName,
+                            stream.LanguageText,
                             stream.CodecName,
                             stream.Description);
                     }
@@ -666,7 +666,7 @@ namespace BDInfo
                         report += string.Format(CultureInfo.InvariantCulture,
                                                 "{0,-32}{1,-16}{2,-16}{3,-16}\r\n",
                                                 (stream.IsHidden ? "* " : "") + stream.CodecName,
-                                                stream.LanguageName,
+                                                stream.LanguageText,
                                                 streamBitrate,
                                                 stream.Description);
 
@@ -676,7 +676,7 @@ namespace BDInfo
                         summary += string.Format(CultureInfo.InvariantCulture,
                                                  "{0,-16}{1} / {2}{3}\r\n",
                                                  (stream.IsHidden ? "* " : "") + "Subtitle:",
-                                                 stream.LanguageName,
+                                                 stream.LanguageText,
                                                  streamBitrate.Trim(),
                                                  captionsAt < 0 ? "" : stream.Description.Substring(captionsAt));
                     }
@@ -711,7 +711,7 @@ namespace BDInfo
                         report += string.Format(CultureInfo.InvariantCulture,
                                                 "{0,-32}{1,-16}{2,-16}{3,-16}\r\n",
                                                 (stream.IsHidden ? "* " : "") + stream.CodecName,
-                                                stream.LanguageName,
+                                                stream.LanguageText,
                                                 streamBitrate,
                                                 stream.Description);
                     }

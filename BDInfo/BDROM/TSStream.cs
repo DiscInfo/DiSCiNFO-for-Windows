@@ -166,6 +166,21 @@ namespace BDInfo
             } 
         }
 
+        // DiSCiNFO: language as shown in the window and the report. Audio and subtitle
+        // streams without one show the same word as streams with the code "und".
+        public string LanguageText
+        {
+            get
+            {
+                if ((IsAudioStream || IsGraphicsStream || IsTextStream) &&
+                    (LanguageName ?? "").Trim(' ', '\0').Length == 0)
+                {
+                    return LanguageCodes.GetName("und");
+                }
+                return LanguageName;
+            }
+        }
+
         public bool IsVideoStream
         {
             get
