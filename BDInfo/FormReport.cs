@@ -29,6 +29,9 @@ namespace BDInfo
     {
         private List<TSPlaylistFile> Playlists;
 
+        // DiSCiNFO: quick summary per playlist, for the "Copy Quick Summary" button
+        private readonly Dictionary<TSPlaylistFile, string> QuickSummaries = new Dictionary<TSPlaylistFile, string>();
+
         public FormReport()
         {
             InitializeComponent();
@@ -1133,6 +1136,8 @@ namespace BDInfo
                 report += "<---- END FORUMS PASTE ---->\r\n";
                 report += "\r\n";
 
+                QuickSummaries[playlist] = "QUICK SUMMARY:\r\n\r\n" + summary;
+
                 if (BDInfoSettings.GenerateTextSummary)
                 {
                     report += "QUICK SUMMARY:\r\n\r\n";
@@ -1173,6 +1178,19 @@ namespace BDInfo
             EventArgs e)
         {
             Clipboard.SetText(textBoxReport.Text);
+        }
+
+        // DiSCiNFO: copies only the quick summary of the playlist selected in this window
+        private void buttonCopySummary_Click(
+            object sender, 
+            EventArgs e)
+        {
+            TSPlaylistFile playlist = comboBoxPlaylist.SelectedItem as TSPlaylistFile;
+            string summary;
+            if (playlist != null && QuickSummaries.TryGetValue(playlist, out summary))
+            {
+                Clipboard.SetText(summary);
+            }
         }
 
         private void textBoxReport_KeyDown(

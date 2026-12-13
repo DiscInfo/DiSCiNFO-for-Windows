@@ -39,6 +39,7 @@ namespace BDInfo
         public FormPlaylist(string name, BDROM bdrom, OnCustomPlaylistFinished func)
         {
             InitializeComponent();
+            this.Icon = BDInfo.Properties.Resources.Bluray_disc;
 
             textBoxName.Text = name;
             BDROM = bdrom;

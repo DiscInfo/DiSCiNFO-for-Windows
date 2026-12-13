@@ -37,6 +37,8 @@ What is added
 
   while a 1.78:1 film keeps `16:9`. Hidden streams (`* Video:`, the Dolby Vision
   layer or the second 3D eye) keep their own values.
+* **Copy Quick Summary**: a second button in the report window copies only the quick
+  summary of the playlist selected there. "Copy to Clipboard" still copies everything.
 * **Command line** (no window): `DiSCiNFO.exe --report <disc, folder or ISO>
   [-o report.txt] [-p PLAYLIST]... [-a] [--no-visible-ar]`. Without `-p` or `-a`
   it reports the longest playlist. Exit code 0 means OK, 1 an error, 2 bad arguments.

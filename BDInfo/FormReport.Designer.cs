@@ -48,6 +48,7 @@ namespace BDInfo
         private void InitializeComponent()
         {
             this.buttonCopy = new System.Windows.Forms.Button();
+            this.buttonCopySummary = new System.Windows.Forms.Button();
             this.textBoxReport = new System.Windows.Forms.TextBox();
             this.buttonChart = new System.Windows.Forms.Button();
             this.labelChartType = new System.Windows.Forms.Label();
@@ -63,13 +64,24 @@ namespace BDInfo
             // buttonCopy
             // 
             this.buttonCopy.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
-            this.buttonCopy.Location = new System.Drawing.Point(285, 457);
+            this.buttonCopy.Location = new System.Drawing.Point(219, 457);
             this.buttonCopy.Name = "buttonCopy";
             this.buttonCopy.Size = new System.Drawing.Size(122, 23);
             this.buttonCopy.TabIndex = 6;
             this.buttonCopy.Text = "Copy to Clipboard";
             this.buttonCopy.UseVisualStyleBackColor = true;
             this.buttonCopy.Click += new System.EventHandler(this.buttonCopy_Click);
+            // 
+            // buttonCopySummary
+            // 
+            this.buttonCopySummary.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
+            this.buttonCopySummary.Location = new System.Drawing.Point(351, 457);
+            this.buttonCopySummary.Name = "buttonCopySummary";
+            this.buttonCopySummary.Size = new System.Drawing.Size(122, 23);
+            this.buttonCopySummary.TabIndex = 7;
+            this.buttonCopySummary.Text = "Copy Quick Summary";
+            this.buttonCopySummary.UseVisualStyleBackColor = true;
+            this.buttonCopySummary.Click += new System.EventHandler(this.buttonCopySummary_Click);
             // 
             // textBoxReport
             // 
@@ -192,7 +204,9 @@ namespace BDInfo
             this.Controls.Add(this.labelPlaylist);
             this.Controls.Add(this.comboBoxPlaylist);
             this.Controls.Add(this.buttonCopy);
+            this.Controls.Add(this.buttonCopySummary);
             this.Controls.Add(this.textBoxReport);
+            this.Icon = global::BDInfo.Properties.Resources.Bluray_disc;
             this.Name = "FormReport";
             this.Text = "DiSCiNFO Report";
             this.FormClosed += new System.Windows.Forms.FormClosedEventHandler(this.FormReport_FormClosed);
@@ -204,6 +218,7 @@ namespace BDInfo
         #endregion
 
         private System.Windows.Forms.Button buttonCopy;
+        private System.Windows.Forms.Button buttonCopySummary;
         private System.Windows.Forms.TextBox textBoxReport;
         private System.Windows.Forms.Button buttonChart;
         private System.Windows.Forms.Label labelChartType;

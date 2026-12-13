@@ -38,6 +38,7 @@ namespace BDInfo
         public FormChart()
         {
             InitializeComponent();
+            this.Icon = BDInfo.Properties.Resources.Bluray_disc;
             try
             {
                 GraphControl.ContextMenuBuilder += new ZedGraphControl.ContextMenuBuilderEventHandler(GraphControl_ContextMenuBuilder);
