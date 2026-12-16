@@ -48,6 +48,27 @@ namespace BDInfo.DVD
             public byte[] Data;
             public int Width, Height, CropW, CropH;
             public double Sar;
+            public string SkipFrame;        // ffmpeg -skip_frame: nokey / nointra
+            public double CodedRatio;       // 4:3 or 16:9 as the IFO / clip info says, 0 = unknown
+
+            /// <summary>Aspect ratio of an area of this picture.</summary>
+            public double RatioOf(int cropW, int cropH)
+            {
+                // SD: the disc decides, as in a player; the pixel ratio of the stream can
+                // say otherwise, or count 704 columns as the full width (H.264).
+                double ratio = CodedRatio > 0 && Height <= 576 ? CodedRatio : Width * Sar / Height;
+                return ratio * cropW / FullWidth(Width, cropW) * Height / cropH;
+            }
+        }
+
+        /// <summary>
+        /// Columns that make up the full 4:3 or 16:9 width. SD video has 720, but the
+        /// picture of most transfers fills only 700 to 720 of them, and 704 are nominal.
+        /// </summary>
+        private static int FullWidth(int width, int cropW)
+        {
+            if (width != 720) return width;
+            return cropW >= 700 ? cropW : 704;
         }
 
         public class Result
@@ -132,9 +153,21 @@ namespace BDInfo.DVD
             string ffmpeg = FindFfmpeg();
             if (ffmpeg == null || playlist.VideoStreams.Count == 0) return null;
 
-            List<Sample> samples = PlanSamples(bdrom, playlist);
+            List<Sample> samples = PlanSamples(bdrom, playlist, false);
             if (samples.Count == 0) return null;
+            RunSamples(ffmpeg, samples);
+            Result result = Aggregate(samples, false);
+            if (result != null) return result;
 
+            // Too few usable pictures (dark scenes): look at twice as many other places.
+            List<Sample> more = PlanSamples(bdrom, playlist, true);
+            RunSamples(ffmpeg, more);
+            samples.AddRange(more);
+            return Aggregate(samples, true);
+        }
+
+        private static void RunSamples(string ffmpeg, List<Sample> samples)
+        {
             // Disc reads stay sequential (the image reader is not thread safe),
             // ffmpeg runs in parallel.
             using (SemaphoreSlim slots = new SemaphoreSlim(MaxParallel))
@@ -156,11 +189,10 @@ namespace BDInfo.DVD
                 }
                 Task.WaitAll(tasks.ToArray());
             }
-
-            return Aggregate(samples, playlist);
         }
 
-        private static List<Sample> PlanSamples(BDROM bdrom, TSPlaylistFile playlist)
+        // first pass: the middle of each of count sections; more: one and three quarters into each
+        private static List<Sample> PlanSamples(BDROM bdrom, TSPlaylistFile playlist, bool more)
         {
             List<Sample> samples = new List<Sample>();
             double total = playlist.TotalLength;
@@ -170,16 +202,25 @@ namespace BDInfo.DVD
             if (count < 6) count = 6;
             if (count > 30) count = 30;
 
+            TSVideoStream video = playlist.VideoStreams[0];
+            // H.264 discs do not mark every I picture as an entry point, so "key frames only"
+            // can leave a sample empty: take every I picture. For VC-1 and MPEG-2, nointra
+            // would decode P pictures too, and those are broken after a mid-GOP start.
+            string skipFrame = video.StreamType == TSStreamType.AVC_VIDEO ? "nointra" : "nokey";
+            double codedRatio = video.AspectRatio == TSAspectRatio.ASPECT_16_9 ? 16.0 / 9 :
+                                video.AspectRatio == TSAspectRatio.ASPECT_4_3 ? 4.0 / 3 : 0;
+
             List<TSStreamClip> clips = playlist.StreamClips.Where(c => c.AngleIndex == 0 && c.Length > 0).ToList();
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < (more ? 2 * count : count); i++)
             {
-                double t = total * (0.03 + 0.94 * (i + 0.5) / count);
+                double position = more ? (0.5 * i + 0.25) / count : (i + 0.5) / count;
+                double t = total * (0.03 + 0.94 * position);
                 TSStreamClip clip = clips.FirstOrDefault(c => t >= c.RelativeTimeIn && t < c.RelativeTimeIn + c.Length)
                                     ?? clips.LastOrDefault();
                 if (clip == null) break;
                 double frac = Math.Max(0, Math.Min(1, (t - clip.RelativeTimeIn) / clip.Length));
 
-                Sample s = new Sample();
+                Sample s = new Sample { SkipFrame = skipFrame, CodedRatio = codedRatio };
                 if (bdrom.IsDVD)
                 {
                     DvdTitle title;
@@ -260,10 +301,10 @@ namespace BDInfo.DVD
 
         private static void RunCropDetect(string ffmpeg, Sample s)
         {
-            // ffmpeg only decodes: key frames only (cheap, and never the grey
+            // ffmpeg only decodes: I pictures only (cheap, and never the grey
             // half-decoded pictures a mid-GOP start gives, VC-1 in particular),
             // converted to 8-bit luma and handed over raw. The bar detection is ours.
-            string args = "-hide_banner -nostdin -loglevel info -skip_frame nokey" +
+            string args = "-hide_banner -nostdin -loglevel info -skip_frame " + s.SkipFrame +
                           " -f " + s.Format + " -i pipe:0 -map 0:v:0 -an -sn -dn" +
                           " -vf format=gray -fps_mode passthrough -c:v rawvideo -f rawvideo pipe:1";
 
@@ -353,7 +394,8 @@ namespace BDInfo.DVD
             return (double)sum / h;
         }
 
-        private static Result Aggregate(List<Sample> samples, TSPlaylistFile playlist)
+        // strict: after the second look, at a title without a clear answer
+        private static Result Aggregate(List<Sample> samples, bool strict)
         {
             List<Sample> valid = samples.Where(s =>
                 s.Width > 0 && s.Height > 0 &&
@@ -379,16 +421,18 @@ namespace BDInfo.DVD
                 .ThenByDescending(c => c[0].CropW * c[0].CropH)
                 .First();
             if (main.Count < 2) return null;
+            // A film fills the width or the height; a small lit area in the dark is no picture.
+            if (strict && (main.Count < 3 ||
+                (main[0].CropW < main[0].Width * 0.9 && main[0].CropH < main[0].Height * 0.9))) return null;
 
             int w = Median(main.Select(x => x.CropW));
             int h = Median(main.Select(x => x.CropH));
-            double sar = main[0].Sar;
 
             Result r = new Result
             {
                 Width = w,
                 Height = h,
-                Ratio = w * sar / h,
+                Ratio = main[0].RatioOf(w, h),
                 Samples = valid.Count
             };
             r.MinRatio = r.MaxRatio = r.Ratio;
@@ -397,34 +441,13 @@ namespace BDInfo.DVD
             foreach (List<Sample> c in clusters)
             {
                 if (c == main || c.Count < Math.Max(2, valid.Count * 0.2)) continue;
-                double ratio = Median(c.Select(x => x.CropW)) * c[0].Sar / Median(c.Select(x => x.CropH));
+                double ratio = c[0].RatioOf(Median(c.Select(x => x.CropW)), Median(c.Select(x => x.CropH)));
                 if (Math.Abs(ratio - r.Ratio) < 0.05) continue;
                 r.Variable = true;
                 r.MinRatio = Math.Min(r.MinRatio, ratio);
                 r.MaxRatio = Math.Max(r.MaxRatio, ratio);
             }
             return r;
-        }
-
-        /// <summary>
-        /// Aspect ratio for the "Video:" lines: the visible ratio ("2.40:1") when it
-        /// differs from the coded one (16:9 or 4:3), otherwise null (keep the coded one).
-        /// visibleText is the report text from Get ("2.40:1 (1920x800)").
-        /// </summary>
-        public static string ForVideoLine(string visibleText, TSAspectRatio coded)
-        {
-            double codedRatio;
-            if (coded == TSAspectRatio.ASPECT_16_9) codedRatio = 16.0 / 9;
-            else if (coded == TSAspectRatio.ASPECT_4_3) codedRatio = 4.0 / 3;
-            else return null;
-            if (string.IsNullOrEmpty(visibleText)) return null;
-            int colon = visibleText.IndexOf(':');
-            double visible;
-            if (colon <= 0 || !double.TryParse(visibleText.Substring(0, colon), NumberStyles.Float,
-                                               CultureInfo.InvariantCulture, out visible)) return null;
-            // less than 0.025 away counts as the coded ratio (rounding of the bar edges)
-            if (Math.Abs(visible - codedRatio) < 0.025) return null;
-            return string.Format(CultureInfo.InvariantCulture, "{0:F2}:1", visible);
         }
 
         private static int Median(IEnumerable<int> values)

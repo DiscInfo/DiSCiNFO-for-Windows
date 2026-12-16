@@ -16,9 +16,9 @@ What is added
   telecine), the MPEG-2 profile, and DVD subtitles with caption counts (including
   forced ones). The bitrate is measured per title, not averaged over all VOB files.
   Chapters and the bitrate charts work as for Blu-ray.
-* **Visible aspect ratio**: DiSCiNFO samples key frames across the playlist, decodes
+* **Visible aspect ratio**: DiSCiNFO samples pictures across the playlist, decodes
   them with the bundled ffmpeg, and measures the black bars. The pixel aspect ratio
-  of the stream (anamorphic DVDs) is taken into account. The result is an extra line:
+  (anamorphic DVDs) is taken into account. The result is an extra line:
 
       Aspect Ratio:           2.40:1 (1920x800)
 
@@ -27,16 +27,18 @@ What is added
   left out when there is no clear answer (black or very dark clips). You can turn
   it off under Settings, "Detect visible aspect ratio (ffmpeg)".
 
-  When the visible ratio differs from the coded one (16:9 or 4:3), it also replaces
-  that value in the main video stream's description, in the VIDEO table and in the
-  quick summary. A ratio less than 0.025 away from 16:9 (1.78:1) or 4:3 (1.33:1) counts
-  as that ratio.
-  A 2.40:1 film on a 16:9 disc therefore shows
+  The `Video:` line and the VIDEO table keep the coded value (16:9 or 4:3), as in BDInfo:
 
-      Video:          MPEG-4 AVC Video / 24,990 kbps / 1080p / 23.976 fps / 2.40:1 / High Profile 4.1
+      Aspect Ratio:   2.40:1 (1920x800)
+      Video:          MPEG-4 AVC Video / 24,990 kbps / 1080p / 23.976 fps / 16:9 / High Profile 4.1
 
-  while a 1.78:1 film keeps `16:9`. Hidden streams (`* Video:`, the Dolby Vision
-  layer or the second 3D eye) keep their own values.
+  Versions 1.2.0 to 1.2.4 wrote the visible ratio into the `Video:` line instead.
+
+  On a DVD the coded value comes from the IFO, as in a DVD player, even when the video
+  stream itself says something else. An SD picture rarely fills all 720 columns:
+  700 to 720 columns count as the full 4:3 or 16:9 width, and a narrower picture is
+  measured against 704 columns.
+
 * **Subtitles in the quick summary**: the `Subtitle:` lines also show the caption
   count, including forced captions:
 
@@ -58,10 +60,9 @@ Report compatibility
 Apart from the lines listed here, a Blu-ray report from DiSCiNFO is byte-identical
 to one from BDInfo 0.7.6.2:
 
-* `BDInfo:         0.7.6.2 (DiSCiNFO 1.2.4)`
+* `BDInfo:         0.7.6.2 (DiSCiNFO 1.2.5)`
 * two extra lines under BDINFO HOME (name and URL of DiSCiNFO)
 * the `Aspect Ratio:` lines (called `Visible Aspect Ratio:` up to 1.2.1)
-* the aspect ratio of the main video stream when the visible one differs (see above)
 * `Undetermined` for audio and subtitle streams without a language (BDInfo leaves it empty)
 * caption counts in the `Subtitle:` lines of the quick summary (`English / 23.03 kbps / 1066 Captions`)
 
