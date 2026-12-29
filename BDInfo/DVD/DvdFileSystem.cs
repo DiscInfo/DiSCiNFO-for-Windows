@@ -94,11 +94,19 @@ namespace BDInfo.DVD
         public List<string> GetTitleVobs(int vts)
         {
             List<string> vobs = new List<string>();
+            string missing = null;
             for (int i = 1; i <= 9; i++)
             {
                 string name = string.Format("VTS_{0:D2}_{1}.VOB", vts, i);
-                if (Exists(name)) vobs.Add(name.ToUpperInvariant());
-                else break;
+                if (!Exists(name))
+                {
+                    if (missing == null) missing = name;
+                    continue;
+                }
+                if (missing != null)
+                    throw new InvalidDataException("Incomplete DVD copy: " + missing +
+                        " is missing before " + name + ". Copy the complete VIDEO_TS folder again.");
+                vobs.Add(name.ToUpperInvariant());
             }
             return vobs;
         }

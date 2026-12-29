@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>CS0168;CS0219;CS0162;CS0414;CS0649;CS0169;CS0067;SYSLIB0014</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../BDInfo/BDROM/*.cs" />
+    <Compile Include="../../BDInfo/DVD/*.cs" />
+    <Compile Include="../../BDInfo/ToolBox.cs" />
+    <Compile Include="../../BDInfo/FormReport.cs" />
+    <Compile Include="../../BDInfo/Properties/AssemblyInfo.cs" />
+    <Compile Include="../../cli/Settings.cs" />
+    <Compile Include="../../cli/WinFormsShim.cs" />
+    <Compile Include="*.cs" />
+    <None Include="aspect-cases.tsv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="DiscUtils" Version="0.16.13" />
+  </ItemGroup>
+</Project>

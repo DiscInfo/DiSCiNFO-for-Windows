@@ -122,8 +122,11 @@ namespace BDInfo.DVD
                             if (n <= 0) break;
                             got += n;
                         }
+                        if (got != want)
+                            throw new EndOfStreamException("Incomplete DVD copy: " + segment.VobName +
+                                " ended before all sectors referenced by the title could be read. " +
+                                "Copy the complete VIDEO_TS folder again.");
                         int sectors = got / SectorSize;
-                        if (sectors == 0) break;
 
                         for (int s = 0; s < sectors; s++)
                         {
@@ -133,7 +136,6 @@ namespace BDInfo.DVD
                         file.Size += sectors * SectorSize;
                         BytesDone += sectors * SectorSize;
                         left -= sectors;
-                        if (got < want) break;
                     }
 
                     CloseFrame();

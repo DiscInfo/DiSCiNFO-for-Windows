@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- SDK-style project (DiSCiNFO): builds with the .NET SDK on Windows or Linux
-       (docker run mcr.microsoft.com/dotnet/sdk:8.0 dotnet build -c Release).
+       (docker run mcr.microsoft.com/dotnet/sdk:10.0 dotnet build -c Release).
        Output is still a .NET Framework 4.8 WinForms app: nothing to install on Windows 10/11. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>

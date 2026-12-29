@@ -78,6 +78,7 @@ namespace BDInfo.DVD
             public double MinRatio, MaxRatio;
             public bool Variable;
             public int Samples;
+            public int AgreeingSamples;
 
             public override string ToString()
             {
@@ -157,13 +158,21 @@ namespace BDInfo.DVD
             if (samples.Count == 0) return null;
             RunSamples(ffmpeg, samples);
             Result result = Aggregate(samples, false);
-            if (result != null) return result;
+            if (!NeedsMoreSamples(result, samples.Count)) return result;
 
-            // Too few usable pictures (dark scenes): look at twice as many other places.
+            // Too few usable pictures, weak agreement or possible format changes:
+            // look at twice as many other places, at most once.
             List<Sample> more = PlanSamples(bdrom, playlist, true);
             RunSamples(ffmpeg, more);
             samples.AddRange(more);
             return Aggregate(samples, true);
+        }
+
+        private static bool NeedsMoreSamples(Result result, int plannedSamples)
+        {
+            return result == null || result.Variable ||
+                result.Samples < Math.Ceiling(plannedSamples * 0.5) ||
+                result.AgreeingSamples < Math.Ceiling(result.Samples * 0.75);
         }
 
         private static void RunSamples(string ffmpeg, List<Sample> samples)
@@ -433,7 +442,8 @@ namespace BDInfo.DVD
                 Width = w,
                 Height = h,
                 Ratio = main[0].RatioOf(w, h),
-                Samples = valid.Count
+                Samples = valid.Count,
+                AgreeingSamples = main.Count
             };
             r.MinRatio = r.MaxRatio = r.Ratio;
 

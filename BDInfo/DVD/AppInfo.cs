@@ -23,7 +23,5 @@ namespace BDInfo
             }
         }
 
-        /// <summary>Value of the report's "BDInfo:" line, e.g. "0.7.6.2 (DiSCiNFO 1.0.0)".</summary>
-        public static string ReportVersion => BDInfoBaseVersion + " (" + Name + " " + Version + ")";
     }
 }

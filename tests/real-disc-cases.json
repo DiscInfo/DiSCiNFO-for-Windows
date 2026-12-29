@@ -1,0 +1,33 @@
+[
+  {
+    "name": "Airborne NTSC DVD, title 01",
+    "path_env": "DISCINFO_TEST_AIRBORNE_DVD",
+    "playlist": "TITLE 01 (VTS_01)",
+    "summary": {
+      "Disc Size": ["4,356,375,789 bytes"],
+      "Standard": ["NTSC"],
+      "Playlist": ["TITLE 01 (VTS_01)"],
+      "Size": ["98,138,112 bytes"],
+      "Length": ["0:02:06.500"],
+      "Total Bitrate": ["6.21 Mbps"],
+      "Aspect Ratio": ["1.33:1 (712x480)"],
+      "Video": ["MPEG-2 Video / 5,896 kbps / 480p / 23.976 fps / 4:3 / Main@Main"],
+      "Audio": ["English / Dolby Digital Audio / 2.0 / 48 kHz / 192 kbps / DN -27dB"]
+    }
+  },
+  {
+    "name": "Cliffhanger Blu-ray, playlist 00023",
+    "path_env": "DISCINFO_TEST_CLIFFHANGER_BD",
+    "playlist": "00023.MPLS",
+    "summary": {
+      "Disc Size": ["31,744,983,071 bytes"],
+      "Protection": ["AACS"],
+      "Playlist": ["00023.MPLS"],
+      "Size": ["26,646,528 bytes"],
+      "Length": ["0:00:24.774"],
+      "Total Bitrate": ["8.60 Mbps"],
+      "Video": ["VC-1 Video / 7,355 kbps / 1080i / 29.970 fps / 16:9 / Advanced Profile 3"],
+      "Audio": ["English / DTS Audio / 2.0 / 48 kHz / 768 kbps / 16-bit"]
+    }
+  }
+]

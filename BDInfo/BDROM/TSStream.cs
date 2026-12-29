@@ -801,7 +801,7 @@ namespace BDInfo
                     if (StreamType == TSStreamType.AC3_TRUE_HD_AUDIO && CoreStream != null)
                         CoreBitRate = CoreStream.BitRate;
                     description += string.Format(CultureInfo.InvariantCulture,
-                                                 " / {0,5:D} kbps",
+                                                 " / {0:D} kbps",
                                                  (uint)Math.Round((double)(BitRate - CoreBitRate) / 1000));
                 }
                 if (BitDepth > 0)
@@ -918,29 +918,31 @@ namespace BDInfo
             return stream;
         }
 
-        public override string Description
-        {
-            get
-            {
-                string description = string.Empty;
-                if (Width > 0 || Height > 0)
-                {
-                    description = string.Format(CultureInfo.InvariantCulture, "{0:D}x{1:D}", Width, Height);
-                }
-                if (Captions > 0 || ForcedCaptions > 0)
-                {
-                    if (Captions > 0)
-                    {
-                        description += string.Format(CultureInfo.InvariantCulture, " / {0:D} Caption{1}", Captions, Captions > 1 ? "s" : "");
-                    }
+        public override string Description => GetDescription(false);
 
-                    if (ForcedCaptions > 0)
-                    {
-                        description += string.Format(CultureInfo.InvariantCulture, (Captions > 0 ? " ( + " : " / ") + "{0:D} Forced Caption{1}" + (Captions > 0 ? ")" : ""), ForcedCaptions, ForcedCaptions > 1 ? "s" : "");
-                    }
-                }
-                return description;
+        // A zero count is meaningful only after a complete, successful scan.
+        public string GetDescription(bool countKnown)
+        {
+            string description = string.Empty;
+            if (Width > 0 || Height > 0)
+            {
+                description = string.Format(CultureInfo.InvariantCulture, "{0:D}x{1:D}", Width, Height);
             }
+            if (Captions > 0 || ForcedCaptions > 0)
+            {
+                if (Captions > 0)
+                {
+                    description += string.Format(CultureInfo.InvariantCulture, " / {0:D} Caption{1}", Captions, Captions > 1 ? "s" : "");
+                }
+
+                if (ForcedCaptions > 0)
+                {
+                    description += string.Format(CultureInfo.InvariantCulture, (Captions > 0 ? " (+ " : " / ") + "{0:D} Forced Caption{1}" + (Captions > 0 ? ")" : ""), ForcedCaptions, ForcedCaptions > 1 ? "s" : "");
+                }
+            }
+            if (countKnown && Captions == 0 && ForcedCaptions == 0)
+                description += " / 0 Captions";
+            return description;
         }
     }
 

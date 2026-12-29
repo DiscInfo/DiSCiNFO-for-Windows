@@ -25,7 +25,8 @@ What is added
   The line appears in the playlist report and in the quick summary. A film that
   changes ratio is shown as `2.39:1 (…) / variable 1.78:1 - 2.39:1`. The line is
   left out when there is no clear answer (black or very dark clips). You can turn
-  it off under Settings, "Detect visible aspect ratio (ffmpeg)".
+  it off under Settings, "Detect visible aspect ratio (ffmpeg)". A second, bounded
+  pass checks weak sample agreement and possible format changes.
 
   The `Video:` line and the VIDEO table keep the coded value (16:9 or 4:3), as in BDInfo:
 
@@ -44,6 +45,10 @@ What is added
 
       Subtitle:       English / 23.03 kbps / 1066 Captions
 
+  DVD subtitle bitrates use three decimals (e.g. `0.001 kbps`); Blu-rays keep
+  two. Successfully scanned empty subtitle tracks show `0 Captions`. Unknown
+  counts after an incomplete or failed scan are not reported as zero.
+
 * **Copy Quick Summary**: a second button in the report window copies only the quick
   summary of the playlist selected there. "Copy to Clipboard" still copies everything.
   The clicked button says "Copied" for two seconds.
@@ -52,7 +57,16 @@ What is added
   language empty.
 * **Command line** (no window): `DiSCiNFO.exe --report <disc, folder or ISO>
   [-o report.txt] [-p PLAYLIST]... [-a] [--no-visible-ar]`. Without `-p` or `-a`
-  it reports the longest playlist. Exit code 0 means OK, 1 an error, 2 bad arguments.
+  it reports the longest playlist. Exit code 0 means OK, 1 an error (including
+  a failed title or stream scan), 2 bad arguments. A report containing scan
+  warnings is still written, but the command exits with 1.
+* **DVD integrity checks** reject missing VOB sequence entries, partial sectors,
+  and title references beyond the available VOB data. Unexpected EOF during a
+  scan is an error. Recopy the complete VIDEO_TS folder when this occurs. These
+  checks do not prove that every compressed video packet is valid.
+* **DVD standard**: the quick summary identifies the selected title as PAL or NTSC.
+* **Images without UDF**: mount or extract an ISO9660-only DVD image and open its
+  VIDEO_TS folder. Direct image access requires a recognized UDF filesystem.
 
 Report compatibility
 --------------------
@@ -60,14 +74,18 @@ Report compatibility
 Apart from the lines listed here, a Blu-ray report from DiSCiNFO is byte-identical
 to one from BDInfo 0.7.6.2:
 
-* `BDInfo:         0.7.6.2 (DiSCiNFO 1.2.5)`
+* `BDInfo:         0.7.6.2` and a separate `DiSCiNFO:       1.2.6` line
 * two extra lines under BDINFO HOME (name and URL of DiSCiNFO)
 * the `Aspect Ratio:` lines (called `Visible Aspect Ratio:` up to 1.2.1)
 * `Undetermined` for audio and subtitle streams without a language (BDInfo leaves it empty)
 * caption counts in the `Subtitle:` lines of the quick summary (`English / 23.03 kbps / 1066 Captions`)
+* `0 Captions` for successfully scanned empty subtitle tracks
+* no numeric padding inside audio descriptions, and `(+ N Forced Captions)`
 
 DVD reports use the same layout. They have no `Protection:` line, and the
-`Extras:` line names `DVD-Video (DVD-5)` or `DVD-Video (DVD-9)`.
+`Extras:` line names `DVD-Video (DVD-5)` or `DVD-Video (DVD-9)`. The quick summary
+also contains `Standard: PAL` or `Standard: NTSC`; subtitle bitrates have three
+decimal places.
 
 Install
 -------
@@ -91,10 +109,13 @@ Windows app, without the window. Download it from
 It takes the same options as `--report` on Windows (`-p`, `-a`, `-o`,
 `--no-visible-ar`, plus `--version`). `discinfo` is one self-contained file and
 the static ffmpeg sits next to it, so no .NET or ffmpeg needs to be installed.
-It runs on 64-bit Linux with glibc (tested on Debian 12, Ubuntu 22.04/24.04
-and Fedora 40). Reports equal the Windows ones. Only when a value lies exactly
-halfway between two hundredths (e.g. 3.315 kbps) can the last digit differ by
-one, because .NET on Linux rounds the exact binary value.
+The Linux runtime bundled with builds from 1.2.6 onward is .NET 10 LTS.
+It runs on 64-bit Linux with glibc. The 1.2.6 self-contained binary was smoke-tested
+with a UDF DVD report on Debian 12 and Ubuntu 22.04/24.04 without an installed
+.NET runtime. Fedora 40 was tested with 1.2.5 but has not been rechecked for 1.2.6.
+Reports use the same code as Windows. For Blu-ray subtitle bitrates, the last
+digit can differ by one when a value lies exactly halfway between two hundredths
+(e.g. 3.315 kbps), because .NET on Linux rounds the exact binary value.
 
 Build
 -----
@@ -102,7 +123,9 @@ Build
 `tools/build.sh` (Linux with Docker) builds DiSCiNFO with the .NET SDK, ffmpeg with
 MinGW (`tools/ffmpeg/Dockerfile`), the portable ZIP, the NSIS installer and the
 Linux command line (`cli/`, `tools/ffmpeg/Dockerfile.linux`) into `dist/`.
-Visual Studio 2019 or later can open `BDInfo.sln` as before.
+The build uses the .NET 10 SDK; Windows still targets .NET Framework 4.8.
+Run `sh tools/test.sh` for the regression suite without packaging. See
+[tests/README.md](tests/README.md) for coverage and the remaining real-disc tests.
 
 License
 -------

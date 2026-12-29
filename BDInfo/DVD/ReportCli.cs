@@ -46,9 +46,10 @@ namespace BDInfo
                 return args[0] == "--help" || args[0] == "-h" ? 0 : 2;
             }
 
+            BDROM bdrom = null;
             try
             {
-                BDROM bdrom = new BDROM(path);
+                bdrom = new BDROM(path);
                 bdrom.Scan();
 
                 List<TSPlaylistFile> sorted = new List<TSPlaylistFile>();
@@ -86,13 +87,21 @@ namespace BDInfo
 
                 if (output != null) File.WriteAllText(output, report, new UTF8Encoding(false));
                 else Console.Out.Write(report);
-                if (bdrom.IsImage) bdrom.CloseDiscImage();
+                if (result.FileExceptions.Count > 0)
+                {
+                    Console.Error.WriteLine("Error: One or more titles or stream files failed to scan. See warnings in the report.");
+                    return 1;
+                }
                 return 0;
             }
             catch (Exception ex)
             {
                 Console.Error.WriteLine("Error: " + ex.Message);
                 return 1;
+            }
+            finally
+            {
+                if (bdrom != null && bdrom.IsImage) bdrom.CloseDiscImage();
             }
         }
 

@@ -4,9 +4,10 @@
 set -e
 cd "$(dirname "$0")/.."
 ROOT=$PWD
+sh tools/test.sh
 rm -rf dist/DiSCiNFO && mkdir -p dist/DiSCiNFO/ffmpeg
 
-docker run --rm -v "$ROOT":/src:ro -v "$ROOT/dist/DiSCiNFO":/out mcr.microsoft.com/dotnet/sdk:8.0 sh -c '
+docker run --rm -v "$ROOT":/src:ro -v "$ROOT/dist/DiSCiNFO":/out mcr.microsoft.com/dotnet/sdk:10.0 sh -c '
   cp -r /src /b && cd /b &&
   dotnet build BDInfo/BDInfo.csproj -c Release -nologo -v:q -o /tmp/bin &&
   cd /tmp/bin && rm -f *.pdb && rm -rf de es fr hu it ja pt ru sk sv tr zh-CN zh-TW &&
@@ -34,7 +35,7 @@ ls -la dist/DiSCiNFO-$VERSION-*
 # --- Linux command line: one self-contained file + static LGPL ffmpeg ---
 LNX=dist/discinfo-linux-x64
 rm -rf "$LNX" dist/DiSCiNFO-*-linux-x64.tar.gz && mkdir -p "$LNX/ffmpeg"
-docker run --rm -v "$ROOT":/src:ro -v "$ROOT/$LNX":/out mcr.microsoft.com/dotnet/sdk:8.0 sh -c '
+docker run --rm -v "$ROOT":/src:ro -v "$ROOT/$LNX":/out mcr.microsoft.com/dotnet/sdk:10.0 sh -c '
   mkdir /b && cd /src && cp -r BDInfo cli license.txt /b/ && cd /b &&
   dotnet publish cli/DiSCiNFO.Cli.csproj -c Release -r linux-x64 -nologo -v:q -o /out'
 docker image inspect discinfo-ffmpeg-linux:7.1.1 >/dev/null 2>&1 || docker build -t discinfo-ffmpeg-linux:7.1.1 -f tools/ffmpeg/Dockerfile.linux tools/ffmpeg

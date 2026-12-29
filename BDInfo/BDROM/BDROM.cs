@@ -101,8 +101,17 @@ namespace BDInfo
 
         public event OnPlaylistFileScanError PlaylistFileScanError;
 
-        public BDROM(
-            string path)
+        public BDROM(string path)
+        {
+            try { OpenDisc(path); }
+            catch
+            {
+                CloseDiscImage();
+                throw;
+            }
+        }
+
+        private void OpenDisc(string path)
         {
             //
             // Locate BDMV directories.
@@ -111,6 +120,10 @@ namespace BDInfo
             {
                 IsImage = true;
                 IoStream = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+                if (!UdfReader.Detect(IoStream))
+                    throw new InvalidDataException("This disc image has no recognized UDF filesystem. " +
+                        "For an ISO9660-only DVD image, mount or extract it and open the VIDEO_TS folder instead.");
+                IoStream.Position = 0;
                 CdReader = new UdfReader(IoStream);
             }
 
@@ -830,13 +843,15 @@ namespace BDInfo
 
         public void CloseDiscImage()
         {
-            if (IsImage && CdReader != null)
+            if (IsImage)
             {
-                CdReader.Dispose();
-                CdReader = null;
-                IoStream.Close();
-                IoStream.Dispose();
-                IoStream = null;
+                try { CdReader?.Dispose(); }
+                finally
+                {
+                    CdReader = null;
+                    IoStream?.Dispose();
+                    IoStream = null;
+                }
             }
         }
 

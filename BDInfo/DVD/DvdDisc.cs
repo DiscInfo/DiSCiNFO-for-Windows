@@ -16,6 +16,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 
 namespace BDInfo.DVD
 {
@@ -131,7 +132,11 @@ namespace BDInfo.DVD
             long sum = 0;
             foreach (string vob in vobs)
             {
-                long sectors = Files.GetLength(vob) / 2048;
+                long bytes = Files.GetLength(vob);
+                if (bytes == 0 || bytes % 2048 != 0)
+                    throw new InvalidDataException("Incomplete DVD copy: " + vob +
+                        " is empty or ends inside a 2048-byte sector. Copy the complete VIDEO_TS folder again.");
+                long sectors = bytes / 2048;
                 vobFirstSector.Add(sum);
                 vobSectors.Add(sectors);
                 sum += sectors;
@@ -180,7 +185,10 @@ namespace BDInfo.DVD
                     {
                         int fi = vobFirstSector.Count - 1;
                         while (fi > 0 && vobFirstSector[fi] > sector) fi--;
-                        if (fi < 0 || sector >= vobFirstSector[fi] + vobSectors[fi]) break;
+                        if (fi < 0 || sector >= vobFirstSector[fi] + vobSectors[fi])
+                            throw new InvalidDataException(string.Format(CultureInfo.InvariantCulture,
+                                "Incomplete DVD copy: {0} references sector {1}, beyond the available VOB data. " +
+                                "Copy the complete VIDEO_TS folder again.", playlist.Name, sector));
 
                         long inFile = sector - vobFirstSector[fi];
                         long count = Math.Min(last - sector + 1, vobSectors[fi] - inFile);

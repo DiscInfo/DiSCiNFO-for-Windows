@@ -21,6 +21,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace BDInfo
@@ -119,7 +120,9 @@ namespace BDInfo
 #else
                                         "{0,-16}{1}\r\n", "BDInfo:",
 #endif
-                                        AppInfo.ReportVersion);
+                                        AppInfo.BDInfoBaseVersion);
+            report += string.Format(CultureInfo.InvariantCulture,
+                                        "{0,-16}{1}\r\n", "DiSCiNFO:", AppInfo.Version);
 
             report += "\r\n";
             report += string.Format(    CultureInfo.InvariantCulture,
@@ -427,7 +430,9 @@ namespace BDInfo
 #else
                                         "{0,-16}{1}\r\n", "BDInfo:",
 #endif
-                                        AppInfo.ReportVersion);
+                                        AppInfo.BDInfoBaseVersion);
+                report += string.Format(CultureInfo.InvariantCulture,
+                                        "{0,-16}{1}\r\n", "DiSCiNFO:", AppInfo.Version);
 
                 report += "\r\n";
                 report += "PLAYLIST REPORT:\r\n";
@@ -499,6 +504,10 @@ namespace BDInfo
                 if (!BDROM.IsDVD)
                 summary += string.Format(CultureInfo.InvariantCulture,
                                          "{0,-16}{1}\r\n", "Protection:", protection);
+
+                if (BDROM.IsDVD)
+                    summary += string.Format(CultureInfo.InvariantCulture,
+                        "{0,-16}{1}\r\n", "Standard:", BDROM.Dvd.Titles[playlist.Name].Ifo.Video.IsPal ? "PAL" : "NTSC");
 
                 summary += string.Format(CultureInfo.InvariantCulture,
                                          "{0,-16}{1}\r\n", "Playlist:", title);
@@ -636,12 +645,18 @@ namespace BDInfo
                                             "-------------",
                                             "-----------");
 
+                    bool captionCountKnown = scanResult.ScanException == null &&
+                        !scanResult.FileExceptions.ContainsKey(playlist.Name) &&
+                        playlist.StreamClips.Count > 0 && playlist.StreamClips.All(c =>
+                            c.StreamFile != null && c.PacketSeconds > 0 &&
+                            !scanResult.FileExceptions.ContainsKey(c.StreamFile.Name));
                     foreach (TSStream stream in playlist.SortedStreams)
                     {
                         if (!stream.IsGraphicsStream) continue;
+                        string description = ((TSGraphicsStream)stream).GetDescription(captionCountKnown);
 
                         string streamBitrate = string.Format(CultureInfo.InvariantCulture,
-                                                             "{0,5:F2} kbps",
+                                                             BDROM.IsDVD ? "{0,5:F3} kbps" : "{0,5:F2} kbps",
                                                              (double)stream.BitRate / 1000);
 
                         report += string.Format(CultureInfo.InvariantCulture,
@@ -649,17 +664,17 @@ namespace BDInfo
                                                 (stream.IsHidden ? "* " : "") + stream.CodecName,
                                                 stream.LanguageText,
                                                 streamBitrate,
-                                                stream.Description);
+                                                description);
 
                         // DiSCiNFO: caption counts, i.e. the description without the picture size
-                        int captionsAt = stream.Description.IndexOf(" / ", StringComparison.Ordinal);
+                        int captionsAt = description.IndexOf(" / ", StringComparison.Ordinal);
 
                         summary += string.Format(CultureInfo.InvariantCulture,
                                                  "{0,-16}{1} / {2}{3}\r\n",
                                                  (stream.IsHidden ? "* " : "") + "Subtitle:",
                                                  stream.LanguageText,
                                                  streamBitrate.Trim(),
-                                                 captionsAt < 0 ? "" : stream.Description.Substring(captionsAt));
+                                                 captionsAt < 0 ? "" : description.Substring(captionsAt));
                     }
                 }
 
