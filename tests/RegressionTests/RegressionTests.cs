@@ -23,6 +23,7 @@ namespace BDInfo.Tests
             Directory.CreateDirectory(root);
             try
             {
+                PairedEdgeTests.Run(Test);
                 Test("Complete DVD retains its IFO duration", () => {
                     var bd = Open(Fixture());
                     var title = bd.Dvd.Titles.Values.Single();

@@ -6,6 +6,14 @@ reads **Blu-ray and DVD-Video** discs and also measures the **visible aspect rat
 of the picture. The window looks and works like BDInfo, and the reports keep the
 BDInfo format, so existing parsers keep working.
 
+Public test version
+-------------------
+
+[1.2.7-beta.1](https://github.com/DiscInfo/DiSCiNFO-for-Windows/releases/tag/v1.2.7-beta.1)
+contains the new DVD paired-edge detector. Extract the portable ZIP into its own
+folder to compare reports with stable 1.2.6. Keep the whole `ffmpeg` subfolder.
+See [validation and limitations](docs/1.2.7-beta.1.md).
+
 What is added
 -------------
 
@@ -26,7 +34,10 @@ What is added
   changes ratio is shown as `2.39:1 (…) / variable 1.78:1 - 2.39:1`. The line is
   left out when there is no clear answer (black or very dark clips). You can turn
   it off under Settings, "Detect visible aspect ratio (ffmpeg)". A second, bounded
-  pass checks weak sample agreement and possible format changes.
+  pass checks weak sample agreement and possible format changes on Blu-ray.
+  In 1.2.7-beta.1, DVDs use the full bounded sampling grid, paired clear-edge
+  votes and per-picture decoder quality checks. Suspect field pictures request
+  a bounded full decode of the same region; corrupt pictures do not vote.
 
   The `Video:` line and the VIDEO table keep the coded value (16:9 or 4:3), as in BDInfo:
 
@@ -74,7 +85,7 @@ Report compatibility
 Apart from the lines listed here, a Blu-ray report from DiSCiNFO is byte-identical
 to one from BDInfo 0.7.6.2:
 
-* `BDInfo:         0.7.6.2` and a separate `DiSCiNFO:       1.2.6` line
+* `BDInfo:         0.7.6.2` and a separate `DiSCiNFO:       1.2.7-beta.1` line
 * two extra lines under BDINFO HOME (name and URL of DiSCiNFO)
 * the `Aspect Ratio:` lines (called `Visible Aspect Ratio:` up to 1.2.1)
 * `Undetermined` for audio and subtitle streams without a language (BDInfo leaves it empty)
@@ -93,7 +104,7 @@ Install
 `DiSCiNFO-<version>-setup.exe` installs to Program Files. The portable ZIP runs
 from any folder. Nothing else needs installing: the .NET Framework 4.8 is part of
 Windows 10 and 11, and ffmpeg is included (`ffmpeg\ffmpeg.exe`, an LGPL build that
-only decodes).
+only decodes). The bundled `ffmpeg\frame_decode.exe` provides the DVD picture-quality checks.
 
 Linux (command line)
 --------------------

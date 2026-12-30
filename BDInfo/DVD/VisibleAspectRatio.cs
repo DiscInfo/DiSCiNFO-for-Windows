@@ -28,8 +28,8 @@ namespace BDInfo.DVD
 {
     /// <summary>
     /// Measures the aspect ratio of the picture that is actually visible, i.e.
-    /// without letterbox / pillarbox bars, using ffmpeg's cropdetect filter on
-    /// key frames sampled across the whole playlist / title.
+    /// without letterbox / pillarbox bars. DVDs use paired clear edges and
+    /// per-picture decoder quality; Blu-rays use sampled key-frame luma bounds.
     ///
     /// The container says 16:9 (or 4:3 on DVD); a scope film on that disc is
     /// 2.40:1 on screen. This is what this class reports.
@@ -48,6 +48,7 @@ namespace BDInfo.DVD
             public byte[] Data;
             public int Width, Height, CropW, CropH;
             public double Sar;
+            public PairedEdges.Vote EdgeVote;
             public string SkipFrame;        // ffmpeg -skip_frame: nokey / nointra
             public double CodedRatio;       // 4:3 or 16:9 as the IFO / clip info says, 0 = unknown
 
@@ -156,6 +157,19 @@ namespace BDInfo.DVD
 
             List<Sample> samples = PlanSamples(bdrom, playlist, false);
             if (samples.Count == 0) return null;
+            if (bdrom.IsDVD)
+            {
+                string decoder = DvdFrameDecoder.Find();
+                if (decoder == null) return null;
+                // The validated fixed grid covers all three positions per section.
+                samples.AddRange(PlanSamples(bdrom, playlist, true));
+                RunSamples(decoder, samples);
+                var measured = PairedEdges.Aggregate(samples.Select(s => s.EdgeVote));
+                return measured == null ? null : new Result {
+                    Width = measured.Width, Height = measured.Height, Ratio = measured.Ratio,
+                    MinRatio = measured.MinRatio, MaxRatio = measured.MaxRatio, Variable = measured.Variable,
+                    Samples = measured.Samples, AgreeingSamples = measured.Joint };
+            }
             RunSamples(ffmpeg, samples);
             Result result = Aggregate(samples, false);
             if (!NeedsMoreSamples(result, samples.Count)) return result;
@@ -192,7 +206,11 @@ namespace BDInfo.DVD
                     slots.Wait();
                     tasks.Add(Task.Run(() =>
                     {
-                        try { RunCropDetect(ffmpeg, sample); }
+                        try
+                        {
+                            if (sample.Format == "mpeg") sample.EdgeVote = DvdFrameDecoder.Measure(ffmpeg, sample.Data, sample.CodedRatio);
+                            else RunCropDetect(ffmpeg, sample);
+                        }
                         finally { sample.Data = null; slots.Release(); }
                     }));
                 }

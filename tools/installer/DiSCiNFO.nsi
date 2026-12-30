@@ -11,22 +11,25 @@ Unicode true
   !error "VERSION not defined"
 !endif
 
+!ifndef PACKAGE_VERSION
+  !define PACKAGE_VERSION "${VERSION}"
+!endif
 !define APP "DiSCiNFO"
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP}"
 
-Name "${APP} ${VERSION}"
+Name "${APP} ${PACKAGE_VERSION}"
 OutFile "${OUT}"
 InstallDir "$PROGRAMFILES64\${APP}"
 InstallDirRegKey HKLM "Software\${APP}" "InstallDir"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
-BrandingText "${APP} ${VERSION}"
+BrandingText "${APP} ${PACKAGE_VERSION}"
 
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "${APP}"
 VIAddVersionKey "FileDescription" "${APP} Setup"
 VIAddVersionKey "FileVersion" "${VERSION}"
-VIAddVersionKey "ProductVersion" "${VERSION}"
+VIAddVersionKey "ProductVersion" "${PACKAGE_VERSION}"
 VIAddVersionKey "LegalCopyright" "LGPL-2.1"
 
 !define MUI_ICON "..\..\BDInfo\Resources\DiSCiNFO.ico"
@@ -71,7 +74,7 @@ Section "Install"
 
   WriteRegStr HKLM "Software\${APP}" "InstallDir" "$INSTDIR"
   WriteRegStr HKLM "${UNINST_KEY}" "DisplayName" "${APP}"
-  WriteRegStr HKLM "${UNINST_KEY}" "DisplayVersion" "${VERSION}"
+  WriteRegStr HKLM "${UNINST_KEY}" "DisplayVersion" "${PACKAGE_VERSION}"
   WriteRegStr HKLM "${UNINST_KEY}" "DisplayIcon" "$INSTDIR\DiSCiNFO.exe"
   WriteRegStr HKLM "${UNINST_KEY}" "Publisher" "DiSCiNFO contributors"
   WriteRegStr HKLM "${UNINST_KEY}" "InstallLocation" "$INSTDIR"

@@ -29,6 +29,17 @@ ffmpeg\ffmpeg.exe (Windows), ffmpeg/ffmpeg (Linux)
   DISCINFO_FFMPEG environment variable.
 
 
+ffmpeg/frame_decode.exe (Windows), ffmpeg/frame_decode (Linux)
+------------------------------------------------------------
+  DiSCiNFO DVD frame-quality helper, LGPL-2.1-or-later.
+  Statically links the same LGPL FFmpeg 7.1.1 libraries described above.
+  Complete helper source and rebuild/relink script: tools/frame-decoder/
+  in the DiSCiNFO source release. FFmpeg source is included next to the release.
+  You may modify and rebuild either component and replace this executable;
+  DiSCiNFO accepts any compatible protocol-1 helper, without signature checks.
+  The Linux helper also statically links musl libc (MIT, notice below).
+
+
 DiscUtils (DiscUtils*.dll)
 --------------------------
   https://github.com/DiscUtils/DiscUtils

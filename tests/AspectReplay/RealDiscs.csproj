@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><EnableDefaultCompileItems>false</EnableDefaultCompileItems><StartupObject>RealDiscs</StartupObject><NoWarn>CS0168;CS0219;CS0162;CS0414;CS0649;CS0169;SYSLIB0014</NoWarn></PropertyGroup>
+<ItemGroup>
+<Compile Include="../../BDInfo/BDROM/*.cs"/><Compile Include="../../BDInfo/DVD/*.cs" Exclude="../../BDInfo/DVD/ReportCli.cs"/>
+<Compile Include="../../BDInfo/ToolBox.cs"/><Compile Include="../LinuxHarness/Harness.cs"/><Compile Include="RealDiscs.cs"/>
+<PackageReference Include="DiscUtils" Version="0.16.13"/>
+</ItemGroup></Project>

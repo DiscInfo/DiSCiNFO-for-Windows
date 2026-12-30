@@ -18,7 +18,10 @@ namespace BDInfo
         {
             get
             {
-                var v = Assembly.GetExecutingAssembly().GetName().Version;
+                var assembly = Assembly.GetExecutingAssembly();
+                var info = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>();
+                if (info != null) return info.InformationalVersion;
+                var v = assembly.GetName().Version;
                 return v.Major + "." + v.Minor + "." + v.Build;
             }
         }
